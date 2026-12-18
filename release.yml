@@ -1,0 +1,51 @@
+name: Release
+
+# 兩種觸發方式:
+#  1. 推送像 v1.0.1 這樣的 tag(自動)
+#  2. 在 GitHub 的 Actions 頁面手動按「Run workflow」,輸入版本標籤
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '版本標籤,例如 v1.0.0'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: 從標籤取出版本號
+        id: ver
+        shell: pwsh
+        run: |
+          $v = $env:TAG.TrimStart('v')
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: 編譯並發佈(單一 exe,內含 .NET,使用者不用另外安裝)
+        run: dotnet publish RobloxMultiLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -p:Version=${{ steps.ver.outputs.version }} -o publish
+
+      - name: 打包成 zip
+        shell: pwsh
+        run: Compress-Archive -Path publish/* -DestinationPath "RBLX-Multi-Launcher-v${{ steps.ver.outputs.version }}-win-x64.zip"
+
+      - name: 建立 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          files: RBLX-Multi-Launcher-v${{ steps.ver.outputs.version }}-win-x64.zip
+          generate_release_notes: true

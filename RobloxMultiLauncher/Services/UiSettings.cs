@@ -1,0 +1,114 @@
+using System.Text.Json;
+
+namespace RobloxMultiLauncher.Services;
+
+/// <summary>介面偏好(視窗置頂),存在 %AppData%\RobloxMultiLauncher\ui.json。</summary>
+public sealed class UiSettings
+{
+    public bool MainTopmost { get; set; } = true;
+    public bool ToolsTopmost { get; set; } = true;
+
+    // ---- 一般設定 ----
+    /// <summary>介面語言:"zh" = 繁體中文,"en" = English。</summary>
+    public string Language { get; set; } = "zh";
+    /// <summary>開啟軟體時是否播放開場動畫(含開場音)。</summary>
+    public bool IntroEnabled { get; set; } = true;
+    /// <summary>每啟動成功一個帳號,要等這麼多秒才開下一個。</summary>
+    public int CooldownSeconds { get; set; } = 25;
+    /// <summary>啟動失敗時,每個帳號最多嘗試幾次。</summary>
+    public int MaxAttempts { get; set; } = 4;
+    /// <summary>啟動後自動排列 Roblox 視窗。</summary>
+    public bool AutoArrange { get; set; } = true;
+    /// <summary>自動檢查 GitHub 是否有新版本,有就跳通知。</summary>
+    public bool AutoCheckUpdate { get; set; } = true;
+
+    // ---- 音效與音樂 ----
+    public bool BgmOn { get; set; } = true;
+    public bool SfxOn { get; set; } = true;
+    public double MasterVolume { get; set; } = 1.0;
+    /// <summary>設定檔版本,用來做一次性的升級。</summary>
+    public int SettingsVersion { get; set; }
+    public double BgmVolume { get; set; } = 0.55;
+    public double SfxVolume { get; set; } = 0.85;
+    /// <summary>離開本軟體(切到遊戲或其他視窗)時,背景音樂自動淡出,回來再淡入。</summary>
+    public bool QuietWhenInactive { get; set; } = true;
+    /// <summary>是否已顯示過「音效設定在這裡」的首次提示。</summary>
+    public bool AudioHintShown { get; set; } = false;
+
+    /// <summary>是否已顯示過歡迎畫面與教學(只有第一次使用才會出現)。</summary>
+    public bool WelcomeShown { get; set; } = false;
+
+    private static readonly string FilePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RobloxMultiLauncher", "ui.json");
+
+    public static UiSettings Current { get; } = Load();
+
+    private static UiSettings Load()
+    {
+        UiSettings? s = null;
+        try
+        {
+            if (File.Exists(FilePath))
+                s = JsonSerializer.Deserialize<UiSettings>(File.ReadAllText(FilePath));
+        }
+        catch { AtomicFile.BackupCorrupt(FilePath); }
+        s ??= new();
+
+        // v2:主音量預設改為最大。舊使用者升級後套用一次,之後自己調的值會保留
+        if (s.SettingsVersion < 2)
+        {
+            s.MasterVolume = 1.0;
+            s.SettingsVersion = 2;
+        }
+        s.Normalize();
+        return s;
+    }
+
+    /// <summary>
+    /// 載入時把值拉回合理範圍(手動改 ui.json 才會超出)。
+    /// 冷卻秒數的範圍要跟主視窗實際使用的一致(5–120),否則「啟動選擇」視窗顯示的秒數會跟實際不同。
+    /// </summary>
+    private void Normalize()
+    {
+        CooldownSeconds = Math.Clamp(CooldownSeconds, MinCooldown, MaxCooldown);
+        MaxAttempts = Math.Clamp(MaxAttempts, 1, 8);
+        MasterVolume = Clamp01(MasterVolume, 1.0);
+        BgmVolume = Clamp01(BgmVolume, 0.55);
+        SfxVolume = Clamp01(SfxVolume, 0.85);
+        Language = string.Equals(Language, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "zh";
+    }
+
+    public const int MinCooldown = 5, MaxCooldown = 120;
+
+    private static double Clamp01(double v, double fallback) =>
+        double.IsNaN(v) || double.IsInfinity(v) ? fallback : Math.Clamp(v, 0, 1);
+
+    public static void Save()
+    {
+        try
+        {
+            AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch { }
+    }
+
+    private static System.Windows.Threading.DispatcherTimer? _saveTimer;
+
+    /// <summary>拖動滑桿這種會連續觸發的設定:停下來 0.4 秒後才存一次,不要每一格都寫硬碟。</summary>
+    public static void SaveSoon()
+    {
+        _saveTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        _saveTimer.Tick -= OnSaveTimer;
+        _saveTimer.Tick += OnSaveTimer;
+        _saveTimer.Stop();
+        _saveTimer.Start();
+    }
+
+    private static void OnSaveTimer(object? s, EventArgs e) { _saveTimer?.Stop(); Save(); }
+
+    /// <summary>關閉程式前呼叫:還沒存的設定馬上存掉。</summary>
+    public static void Flush()
+    {
+        if (_saveTimer is { IsEnabled: true }) { _saveTimer.Stop(); Save(); }
+    }
+}

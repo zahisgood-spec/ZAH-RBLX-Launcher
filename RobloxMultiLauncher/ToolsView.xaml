@@ -1,0 +1,357 @@
+﻿<UserControl x:Class="RobloxMultiLauncher.ToolsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:rb="clr-namespace:RobloxMultiLauncher.Services"
+             FontFamily="Segoe UI Variable Display, Segoe UI, Microsoft JhengHei UI">
+    <UserControl.Resources>
+        <RadialGradientBrush x:Key="GlowPurple">
+            <GradientStop Color="{rb:Flow a38}" Offset="0"/>
+            <GradientStop Color="{rb:Flow a00}" Offset="1"/>
+        </RadialGradientBrush>
+        <RadialGradientBrush x:Key="GlowPink">
+            <GradientStop Color="{rb:Flow b26}" Offset="0"/>
+            <GradientStop Color="{rb:Flow b00}" Offset="1"/>
+        </RadialGradientBrush>
+
+        <Style x:Key="Lbl" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
+        </Style>
+
+        <!-- 工具卡片:左邊是「儀表」(狀態、數字、主按鈕),右邊是設定 -->
+        <Style x:Key="ToolCard" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource CardGrad}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="20"/>
+            <Setter Property="Margin" Value="0,0,0,16"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="{rb:Flow a4D}"/><Setter Property="Effect"><Setter.Value><DropShadowEffect Color="{rb:Flow aFF}" BlurRadius="30" ShadowDepth="0" Opacity="0.14"/></Setter.Value></Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="InfoPane" TargetType="Border">
+            <Setter Property="Background" Value="#800A0A0B"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderThickness" Value="0,0,1,0"/>
+            <Setter Property="CornerRadius" Value="19,0,0,19"/>
+            <Setter Property="Padding" Value="22,22,22,22"/>
+        </Style>
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource TextMain}"/>
+        </Style>
+        <Style x:Key="Bubble" TargetType="Border">
+            <Setter Property="Width" Value="46"/>
+            <Setter Property="Height" Value="46"/>
+            <Setter Property="CornerRadius" Value="15"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Margin" Value="0,0,13,0"/>
+        </Style>
+        <Style x:Key="BigNum" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="40"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource TextMain}"/>
+        </Style>
+        <!-- 快捷鍵小鍵帽 -->
+        <Style x:Key="KeyCap" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Card2}"/>
+            <Setter Property="BorderBrush" Value="#40FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1,1,1,2.5"/>
+            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="Padding" Value="9,3"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Ellipse Width="560" Height="340" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-170,-130,0,0"
+                 Fill="{StaticResource GlowPurple}" IsHitTestVisible="False"/>
+        <Ellipse Width="440" Height="300" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-110,-120,0"
+                 Fill="{StaticResource GlowPink}" IsHitTestVisible="False"/>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="28,24,28,24" MaxWidth="1320">
+
+                <!-- 標題 + 快捷鍵 -->
+                <Grid x:Name="Hdr" Margin="0,0,0,22">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="TOOLKIT" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="1,0,0,4"/>
+                        <TextBlock Text="工具箱" FontSize="32" FontWeight="Bold" Foreground="{StaticResource TitleGrad}"/>
+                        <TextBlock Text="連點、連按、效能與清理。離開此頁會自動停止所有工具。" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Foreground="{StaticResource TextDim}"/>
+                    </StackPanel>
+                    <Border Grid.Column="1" Margin="20,0,0,0" Padding="16,11" CornerRadius="16" VerticalAlignment="Center"
+                            Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource KeyCap}"><TextBlock Text="F6" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextMain}"/></Border>
+                            <TextBlock Text="連點器" FontSize="12" Margin="8,0,16,0" VerticalAlignment="Center" Foreground="{StaticResource TextDim}"/>
+                            <Border Style="{StaticResource KeyCap}"><TextBlock Text="F7" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextMain}"/></Border>
+                            <TextBlock Text="連按" FontSize="12" Margin="8,0,16,0" VerticalAlignment="Center" Foreground="{StaticResource TextDim}"/>
+                            <TextBlock Text="↖" FontSize="15" VerticalAlignment="Center" Foreground="{StaticResource Warn}"/>
+                            <TextBlock Text="螢幕左上角 = 緊急停止" FontSize="12" Margin="7,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource TextDim}"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                <TextBlock x:Name="HotkeyNote" FontSize="12" Margin="0,-8,0,14" TextWrapping="Wrap" Foreground="{StaticResource Warn}"/>
+
+                <rb:Masonry x:Name="Sections" MinColumn="620">
+
+                    <!-- ===== 連點器 ===== -->
+                    <Border x:Name="ClickCard" Style="{StaticResource ToolCard}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="262"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource InfoPane}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource Bubble}" Background="{rb:Flow a1F}" BorderBrush="{rb:Flow a40}">
+                                            <TextBlock Text="🖱" FontFamily="Segoe UI Emoji" FontSize="21" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="超強連點器" Style="{StaticResource CardTitle}"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                <Ellipse x:Name="ClickStateDot" Width="7" Height="7" Fill="{StaticResource TextDim}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="ClickState" Text="待命" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextDim}"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <TextBlock x:Name="ClickCountText" Text="0" Style="{StaticResource BigNum}" Margin="0,22,0,0"/>
+                                    <TextBlock x:Name="ClickCpsText" Text="累計點擊" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource TextDim}"/>
+                                    <TextBlock x:Name="ClickStatus" FontSize="12" Margin="0,14,0,0" TextWrapping="Wrap" LineHeight="17" MinHeight="34"
+                                               Foreground="{StaticResource TextDim}"/>
+                                    <Button x:Name="ClickToggleBtn" Style="{StaticResource BtnPrimary}" Margin="0,12,0,0" Padding="14,12" Click="ClickToggle_Click"/>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="26,22,26,12">
+                                <TextBlock Text="在滑鼠目前的位置連續點擊。間隔可低到 0 毫秒(盡可能最快)。" Style="{StaticResource Lbl}" TextWrapping="Wrap"/>
+                                <Grid Margin="0,16,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel Margin="0,0,8,14">
+                                        <TextBlock Text="按鍵(點一下切換)" Style="{StaticResource Lbl}"/>
+                                        <Button x:Name="ClickBtnMode" Style="{StaticResource BtnBase}" FontSize="12" Padding="8,10" Margin="0,6,0,0" Click="ClickBtnMode_Click"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="8,0,0,14">
+                                        <TextBlock Text="點擊類型(點一下切換)" Style="{StaticResource Lbl}"/>
+                                        <Button x:Name="ClickTypeBtn" Style="{StaticResource BtnBase}" FontSize="12" Padding="8,10" Margin="0,6,0,0" Click="ClickType_Click"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Margin="0,0,8,14">
+                                        <TextBlock Text="間隔(毫秒,0 = 最快)" Style="{StaticResource Lbl}"/>
+                                        <TextBox x:Name="IntervalBox" Text="100" Style="{StaticResource InputStyle}" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="1" Margin="8,0,0,14">
+                                        <TextBlock Text="隨機浮動(±%)" Style="{StaticResource Lbl}"/>
+                                        <TextBox x:Name="JitterBox" Text="0" Style="{StaticResource InputStyle}" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="2" Margin="0,0,8,14">
+                                        <TextBlock Text="次數(0 = 無限)" Style="{StaticResource Lbl}"/>
+                                        <TextBox x:Name="CountBox" Text="0" Style="{StaticResource InputStyle}" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="2" Grid.Column="1" Margin="8,0,0,14">
+                                        <TextBlock Text="按按鈕開始前倒數(秒)" Style="{StaticResource Lbl}"/>
+                                        <TextBox x:Name="DelayBox" Text="3" Style="{StaticResource InputStyle}" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- ===== 按鍵連按 ===== -->
+                    <Border x:Name="KeyCard" Style="{StaticResource ToolCard}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="262"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource InfoPane}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource Bubble}" Background="#1FFF7AB6" BorderBrush="#40FF7AB6">
+                                            <TextBlock Text="⌨" FontFamily="Segoe UI Emoji" FontSize="21" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="按鍵連按器" Style="{StaticResource CardTitle}"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                <Ellipse x:Name="KeyStateDot" Width="7" Height="7" Fill="{StaticResource TextDim}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="KeyState" Text="待命" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextDim}"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <TextBlock x:Name="KeyCountText" Text="0" Style="{StaticResource BigNum}" Margin="0,22,0,0"/>
+                                    <TextBlock x:Name="KeyCpsText" Text="累計按鍵" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource TextDim}"/>
+                                    <TextBlock x:Name="KeyStatus" FontSize="12" Margin="0,14,0,0" TextWrapping="Wrap" LineHeight="17" MinHeight="34"
+                                               Foreground="{StaticResource TextDim}"/>
+                                    <Button x:Name="KeyToggleBtn" Style="{StaticResource BtnPrimary}" Margin="0,12,0,0" Padding="14,12" Click="KeyToggle_Click"/>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="26,22,26,12">
+                                <TextBlock Text="連續敲某個按鍵,或把它按住不放。按快捷鍵或按鈕開始。" Style="{StaticResource Lbl}" TextWrapping="Wrap"/>
+                                <Grid Margin="0,16,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel Margin="0,0,8,14">
+                                        <TextBlock Text="按鍵(點這格再按下要用的鍵)" Style="{StaticResource Lbl}"/>
+                                        <TextBox x:Name="KeyBox" Text="Space" IsReadOnly="True" Style="{StaticResource InputStyle}" Margin="0,6,0,0"
+                                                 PreviewKeyDown="KeyBox_PreviewKeyDown"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="8,0,0,14">
+                                        <TextBlock Text="模式(點一下切換)" Style="{StaticResource Lbl}"/>
+                                        <Button x:Name="KeyModeBtn" Style="{StaticResource BtnBase}" FontSize="12" Padding="8,10" Margin="0,6,0,0" Click="KeyMode_Click"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Margin="0,0,8,14">
+                                        <TextBlock Text="間隔(毫秒)" Style="{StaticResource Lbl}"/>
+                                        <TextBox x:Name="KeyIntervalBox" Text="50" Style="{StaticResource InputStyle}" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="1" Margin="8,0,0,14">
+                                        <TextBlock Text="次數(0 = 無限)" Style="{StaticResource Lbl}"/>
+                                        <TextBox x:Name="KeyCountBox" Text="0" Style="{StaticResource InputStyle}" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="2" Margin="0,0,8,14">
+                                        <TextBlock Text="開始前倒數(秒)" Style="{StaticResource Lbl}"/>
+                                        <TextBox x:Name="KeyDelayBox" Text="3" Style="{StaticResource InputStyle}" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- ===== 客戶端效能 ===== -->
+                    <Border Style="{StaticResource ToolCard}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="262"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource InfoPane}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource Bubble}" Background="#1F3DDC97" BorderBrush="#403DDC97">
+                                            <TextBlock Text="⚡" FontFamily="Segoe UI Emoji" FontSize="21" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Text="客戶端效能" Style="{StaticResource CardTitle}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="ClientInfo" Style="{StaticResource Lbl}" Margin="0,20,0,0" TextWrapping="Wrap" LineHeight="18"/>
+                                    <TextBlock Text="只用標準 Windows 功能(跟工作管理員一樣),不會碰遊戲內容。部分客戶端可能因防護機制拒絕存取,屬正常現象。"
+                                               FontSize="11" Margin="0,14,0,0" TextWrapping="Wrap" LineHeight="16" Foreground="{StaticResource TextDim}" Opacity="0.75"/>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="26,24,26,14">
+                                <TextBlock Text="多開時讓電腦跑得順一點" Style="{StaticResource Lbl}"/>
+                                <WrapPanel Margin="0,14,0,0">
+                                    <Button Style="{StaticResource BtnBase}" FontSize="12.5" Padding="14,10" Margin="0,0,8,10" Click="LowPriority_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Ico}" Text="&#xE74B;" FontSize="12" Margin="0,0,8,0" Foreground="{StaticResource Good}"/>
+                                            <TextBlock Text="全部設為低優先"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource BtnBase}" FontSize="12.5" Padding="14,10" Margin="0,0,8,10" Click="NormalPriority_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Ico}" Text="&#xE777;" FontSize="12" Margin="0,0,8,0" Foreground="{StaticResource Accent}"/>
+                                            <TextBlock Text="還原一般優先"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource BtnBase}" FontSize="12.5" Padding="14,10" Margin="0,0,8,10" Click="TrimMemory_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Ico}" Text="&#xE72C;" FontSize="12" Margin="0,0,8,0" Foreground="{StaticResource Warn}"/>
+                                            <TextBlock Text="釋放記憶體"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource BtnBase}" FontSize="12.5" Padding="14,10" Margin="0,0,8,10" Click="MinimizeAll_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Ico}" Text="&#xE921;" FontSize="12" Margin="0,0,8,0"/>
+                                            <TextBlock Text="全部最小化"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource BtnBase}" FontSize="12.5" Padding="14,10" Margin="0,0,8,10" Click="RestoreAll_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Ico}" Text="&#xE923;" FontSize="12" Margin="0,0,8,0"/>
+                                            <TextBlock Text="全部還原"/>
+                                        </StackPanel>
+                                    </Button>
+                                </WrapPanel>
+                                <TextBlock x:Name="PerfResult" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{StaticResource Accent}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- ===== 清理 ===== -->
+                    <Border Style="{StaticResource ToolCard}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="262"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource InfoPane}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource Bubble}" Background="#1FFFB84D" BorderBrush="#40FFB84D">
+                                            <TextBlock Text="🧹" FontFamily="Segoe UI Emoji" FontSize="21" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Text="清理 Roblox 檔案" Style="{StaticResource CardTitle}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Text="只會刪除紀錄檔與下載暫存,不會動你的遊戲資料或帳號。"
+                                               Style="{StaticResource Lbl}" Margin="0,20,0,0" TextWrapping="Wrap" LineHeight="18"/>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="26,24,26,14" VerticalAlignment="Center">
+                                <Border Padding="12,9" CornerRadius="11" Background="{StaticResource WarnSoft}" HorizontalAlignment="Left">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Ico}" Text="&#xE7BA;" FontSize="12" Foreground="{StaticResource Warn}" Margin="0,0,8,0"/>
+                                        <TextBlock Text="清理前需要先關閉所有 Roblox 客戶端" FontSize="12" Foreground="{StaticResource Warn}"/>
+                                    </StackPanel>
+                                </Border>
+                                <WrapPanel Margin="0,16,0,0">
+                                    <Button Style="{StaticResource BtnBase}" FontSize="12.5" Padding="16,10" Margin="0,0,8,10" Click="CleanLogs_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Ico}" Text="&#xE74D;" FontSize="12" Margin="0,0,8,0"/>
+                                            <TextBlock Text="清除紀錄檔"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource BtnBase}" FontSize="12.5" Padding="16,10" Margin="0,0,8,10" Click="CleanCache_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Ico}" Text="&#xE74D;" FontSize="12" Margin="0,0,8,0"/>
+                                            <TextBlock Text="清除下載暫存"/>
+                                        </StackPanel>
+                                    </Button>
+                                </WrapPanel>
+                                <TextBlock x:Name="CleanResult" FontSize="12.5" TextWrapping="Wrap" Foreground="{StaticResource Accent}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Padding="16,12" CornerRadius="18" Background="{StaticResource WarnSoft}" Margin="0,2,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Ico}" Text="&#xE7BA;" FontSize="14" Foreground="{StaticResource Warn}" Margin="0,2,12,0" VerticalAlignment="Top"/>
+                            <TextBlock FontSize="11.5" TextWrapping="Wrap" LineHeight="17" MaxWidth="780" Foreground="{StaticResource TextDim}"
+                                       Text="連點器與按鍵連按會真的送出滑鼠與鍵盤輸入。請遵守各遊戲與 Roblox 的規則,不要用在禁止自動化操作的遊戲上。離開工具箱頁面會停止所有運行中的工具。"/>
+                        </StackPanel>
+                    </Border>
+                </rb:Masonry>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
