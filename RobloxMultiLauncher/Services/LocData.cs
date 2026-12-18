@@ -13,6 +13,8 @@ internal static class LocData
         ("要現在前往下載頁面嗎?", "Open the download page now?"),
         ("有新版本可以更新", "Update available"),
         ("前往下載", "Download"),
+        ("立即下載", "Download now"),
+        ("要現在下載新版本嗎?", "Download the new version now?"),
         ("稍後再說", "Later"),
         ("檢查更新", "Check for updates"),
         ("目前已經是最新版本", "You're up to date"),
