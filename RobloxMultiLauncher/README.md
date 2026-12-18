@@ -11,12 +11,20 @@ Windows 桌面程式,用來管理多個 Roblox 帳號並同時啟動多個客戶
 - **視窗自動排列**:多個客戶端自動排成格狀
 - **工具箱**:連點器、按鍵連按、客戶端效能調整、Roblox 檔案清理
 - **啟動紀錄**
+- **自動檢查更新**:開啟軟體時與使用期間會向 GitHub 查詢新版本,有新版就跳出通知,按「立即下載」直接下載新版 zip
 
 ## 下載與使用
 
 1. 到 [Releases](https://github.com/zahisgood-spec/ZAH-RBLX-Launcher/releases/latest) 下載最新的 `RBLX-Multi-Launcher-v*-win-x64.zip`
 2. 解壓縮後執行 `RobloxMultiLauncher.exe`(已內含 .NET,不用另外安裝)
 3. 需要 Windows 10 / 11(64 位元)與官網版 Roblox(不支援 Microsoft Store 版)
+
+### 更新
+
+- 軟體開啟後約 5 秒會檢查一次 GitHub,之後每 30 分鐘再檢查;有新版本會跳出「有新版本可以更新」視窗。
+- 按「**立即下載**」瀏覽器會直接下載新版 zip;按「稍後再說」則先關掉(同一個版本,這次開啟期間不會一直重複跳)。
+- 下載完成後,請先**關閉舊版**,再解壓縮新版取代舊版即可。帳號與設定存在 `%AppData%\RobloxMultiLauncher`,更新不會被清掉。
+- 想手動檢查:**設定 → 關於 → 立即檢查更新**。不想自動檢查:**設定 → 自動檢查更新** 關閉。
 
 > **Windows 可能跳出「SmartScreen」警告**:因為程式沒有付費的程式碼簽章。確認檔案是從本頁面下載後,按「其他資訊 → 仍要執行」即可。
 > 連點器與多開類的程式也偶爾會被防毒軟體誤判,原始碼都在這個倉庫裡,可以自行檢查。
@@ -31,22 +39,38 @@ Windows 桌面程式,用來管理多個 Roblox 帳號並同時啟動多個客戶
 ## 隱私與安全
 
 - 帳號的登入憑證用 **Windows DPAPI** 加密,只存在你自己電腦的 `%AppData%\RobloxMultiLauncher`,**只有目前的 Windows 使用者能解密**
-- 程式只會連到 Roblox 官方網站,不會把你的資料傳到其他地方
+- 程式只會連到 Roblox 官方網站,以及 GitHub(僅用來查詢本倉庫有沒有新版本,只讀取公開資訊,**不會傳送任何帳號或個人資料**;可在設定中關閉)
 - 請只新增**你自己的帳號**,也不要把 `accounts.json` 或含登入憑證的截圖分享給任何人
 
 ## 自行編譯
 
-需要 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)(Windows):
+需要 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)(Windows)。以下指令請在有 `RobloxMultiLauncher.csproj` 的資料夾裡執行:
 
 ```
 dotnet run
 ```
 
-打包發行版:
+打包發行版(單一 exe,內含 .NET):
 
 ```
-dotnet publish -c Release -r win-x64 --self-contained true -o publish
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
 ```
+
+發行版資料夾裡除了 `RobloxMultiLauncher.exe`,還有 `Assets\Audio` 音效資料夾,兩者要放在一起。
+
+## 發佈新版本(給維護者)
+
+倉庫裡的 `.github/workflows/release.yml` 會自動編譯並建立 Release:
+
+1. 把修改後的程式碼上傳到倉庫。
+2. 到 **Actions → Release → Run workflow**,在 tag 欄位輸入新版本號,例如 `v1.4.1`(也可以直接推送 `v*` 格式的 tag)。
+3. 等出現綠色勾勾,Releases 頁面就會有 `RBLX-Multi-Launcher-v版本號-win-x64.zip`。
+
+注意:
+- 版本號一定要比目前最新版大,使用者的軟體才會跳出更新通知。軟體顯示的版本號就是 tag 的數字。
+- Release 不能是草稿(Draft),也不要勾選「Pre-release」,否則更新檢查看不到。
+- Release 說明的前幾行會顯示在更新視窗裡,簡短寫重點最合適。
+- 更新檢查的倉庫位置在 `Services\UpdateService.cs` 最上方的 `Owner` 與 `Repo`。
 
 ## 免責聲明
 
@@ -64,14 +88,20 @@ dotnet publish -c Release -r win-x64 --self-contained true -o publish
 
 - 頂部導覽列最右邊的 ⚙ 進入「設定」頁:
   - 語言:繁體中文 / English,切換後整個軟體(含對話框、提示、紀錄)立即翻譯,不用重開。
-  - 視窗與外觀:視窗置頂、是否播放開場動畫。
+  - 視窗與外觀:視窗置頂、是否播放開場動畫、是否自動檢查更新。
   - 聲音:主音量、背景音樂、介面音效、放在背景時靜音、試聽、恢復預設。
   - 啟動行為:啟動冷卻秒數(10–60)、失敗自動重試次數(1–8)、啟動後自動排列視窗。
   - 資料與紀錄:開啟資料夾、清除啟動紀錄。
-  - 關於:版本與說明。
+  - 關於:版本、「立即檢查更新」按鈕與說明。
 - 英文翻譯表在 `Services\LocData.cs`(中文 → 英文;含 `{0}` 的是句型)。新增介面文字時照舊用中文寫,再到這個檔案補一行英文即可;沒補的文字在英文模式會維持中文。
 
 ## 更新紀錄
+
+### v1.4.x(更新檢查與發佈)
+- 新增自動檢查更新:定期向 GitHub 查詢最新 Release,有新版就跳出通知,按「立即下載」直接下載新版 zip(沒有附 zip 時會改開 Release 頁面)。
+- 設定頁新增「自動檢查更新」開關與「立即檢查更新」按鈕。
+- 發行版改為單一 `RobloxMultiLauncher.exe`(內含 .NET),搭配 `Assets\Audio` 音效資料夾。
+- GitHub Actions 自動編譯並發佈 Release。
 
 ### v1.3.0
 - 主音量預設改為 100%(舊使用者升級後套用一次)。
@@ -90,3 +120,4 @@ dotnet publish -c Release -r win-x64 --self-contained true -o publish
 ### v1.1.0(Apple Music 風格換膚)
 - 全新配色:純黑底、中性深灰卡片、Apple Music 紅粉漸層強調色(開場動畫、按鈕、對話框、探索頁一致)。
 - 動畫更俐落:換頁改成輕柔上浮淡入(移除模糊特效,更順也更省效能),緩動曲線改為 Quintic,開場標題落字的回彈更收斂。
+- 
