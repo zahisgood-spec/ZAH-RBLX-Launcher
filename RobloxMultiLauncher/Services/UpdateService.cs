@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Threading;
@@ -27,7 +27,7 @@ public static class UpdateService
     private static string? _notifiedTag;   // 這次開啟軟體已經通知過的版本
     private static bool _busy;
 
-    public sealed record CheckResult(bool Ok, bool HasUpdate, string Tag, string Url, string Notes, string Error);
+    public sealed record CheckResult(bool Ok, bool HasUpdate, string Tag, string Url, string DownloadUrl, string Notes, string Error);
 
     private static HttpClient CreateClient()
     {
@@ -88,7 +88,7 @@ public static class UpdateService
         {
             using var resp = await Http.GetAsync(ApiUrl);
             if (!resp.IsSuccessStatusCode)
-                return new CheckResult(false, false, "", "", "", $"HTTP {(int)resp.StatusCode}");
+                return new CheckResult(false, false, "", "", "", "", $"HTTP {(int)resp.StatusCode}");
 
             using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
             var root = doc.RootElement;
@@ -97,17 +97,34 @@ public static class UpdateService
             string notes = root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
 
             if (!TryParseTag(tag, out var latest))
-                return new CheckResult(false, false, tag, url, notes, "無法解析版本標籤");
+                return new CheckResult(false, false, tag, url, "", notes, "無法解析版本標籤");
 
             // 只接受 github.com 的連結,避免開到奇怪的網址
             if (!url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase)) url = FallbackPage;
 
+            // 找出 Release 附的 zip 檔(優先挑名稱含 win-x64 的),按下載就直接下載這個檔案
+            string download = "";
+            if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+            {
+                string? best = null;
+                foreach (var a in assets.EnumerateArray())
+                {
+                    string name = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+                    string link = a.TryGetProperty("browser_download_url", out var d) ? d.GetString() ?? "" : "";
+                    if (!name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!link.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (name.Contains("win-x64", StringComparison.OrdinalIgnoreCase)) { best = link; break; }
+                    best ??= link;
+                }
+                download = best ?? "";
+            }
+
             bool newer = latest > AppConfig.Current;
-            return new CheckResult(true, newer, tag, url, notes, "");
+            return new CheckResult(true, newer, tag, url, download, notes, "");
         }
         catch (Exception ex)
         {
-            return new CheckResult(false, false, "", "", "", ex.Message);
+            return new CheckResult(false, false, "", "", "", "", ex.Message);
         }
     }
 
@@ -131,12 +148,13 @@ public static class UpdateService
                    + Loc.T("最新版本") + $":v{latest.ToString(3)}\n";
         string notes = ShortNotes(r.Notes);
         if (notes.Length > 0) msg += "\n" + Loc.T("更新內容") + $":\n{notes}\n";
-        msg += "\n" + Loc.T("要現在前往下載頁面嗎?");
+        msg += "\n" + Loc.T("要現在下載新版本嗎?");
 
         AudioService.Play("info");
         var pick = MessageBox.Show(msg, Loc.T("有新版本可以更新"), MessageBoxButton.YesNo, MessageBoxImage.Information,
-                                   Loc.T("前往下載"), Loc.T("稍後再說"));
-        if (pick == MessageBoxResult.Yes) OpenUrl(r.Url);
+                                   Loc.T("立即下載"), Loc.T("稍後再說"));
+        // 有附 zip 就直接下載;沒有的話退回開啟 Release 頁面
+        if (pick == MessageBoxResult.Yes) OpenUrl(r.DownloadUrl.Length > 0 ? r.DownloadUrl : r.Url);
     }
 
     /// <summary>更新說明只取前幾行,避免對話框太長。</summary>
