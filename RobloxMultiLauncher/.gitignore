@@ -1,0 +1,19 @@
+# 編譯輸出
+bin/
+obj/
+publish/
+*.zip
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# 安全起見:萬一把本機資料複製進來,也不要提交
+accounts.json
+games.json
+ui.json
+launch.log
+*.log
