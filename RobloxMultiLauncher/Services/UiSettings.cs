@@ -48,10 +48,11 @@ public sealed class UiSettings
         UiSettings? s = null;
         try
         {
-            if (File.Exists(FilePath))
-                s = JsonSerializer.Deserialize<UiSettings>(File.ReadAllText(FilePath));
+            if (File.Exists(FilePath) && AtomicFile.TryReadAllText(FilePath, out var text))
+                s = JsonSerializer.Deserialize<UiSettings>(text);
         }
-        catch { AtomicFile.BackupCorrupt(FilePath); }
+        catch (JsonException) { AtomicFile.BackupCorrupt(FilePath); }   // 只有內容真的壞掉才備份;被鎖住就先用預設值
+        catch { }
         s ??= new();
 
         // v2:主音量預設改為最大。舊使用者升級後套用一次,之後自己調的值會保留
