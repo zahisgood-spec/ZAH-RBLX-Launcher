@@ -1,4 +1,4 @@
-namespace RobloxMultiLauncher.Services;
+﻿namespace RobloxMultiLauncher.Services;
 
 /// <summary>中文 → 英文的翻譯表(由 Loc 使用)。含 {0}、{1} 的是句型,會自動帶入變數。</summary>
 internal static class LocData
