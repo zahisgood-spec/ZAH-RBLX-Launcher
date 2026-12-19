@@ -1,7 +1,10 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-set VER=1.3.0
+rem 版本號以 csproj 為準,避免兩邊不一致
+set VER=
+for /f "usebackq delims=" %%v in (`powershell -NoProfile -Command "([xml](Get-Content 'RobloxMultiLauncher\RobloxMultiLauncher.csproj' -Raw)).Project.PropertyGroup.Version ^| Where-Object { $_ }"`) do set VER=%%v
+if "%VER%"=="" set VER=1.3.0
 
 echo [1/2] Publishing app...
 dotnet publish RobloxMultiLauncher\RobloxMultiLauncher.csproj -c Release -r win-x64 --self-contained true ^
