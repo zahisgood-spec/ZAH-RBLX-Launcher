@@ -23,6 +23,25 @@ internal static class AtomicFile
         }
     }
 
+    /// <summary>
+    /// 讀檔。檔案被防毒 / 雲端備份暫時鎖住時會重試幾次;還是讀不到回傳 false(這不代表檔案壞了,呼叫端不可以把它當成損毀)。
+    /// 檔案不存在時回傳 true、內容為空字串。
+    /// </summary>
+    public static bool TryReadAllText(string path, out string text)
+    {
+        text = "";
+        for (int i = 0; i < 6; i++)
+        {
+            try { text = File.ReadAllText(path); return true; }
+            catch (FileNotFoundException) { return true; }
+            catch (DirectoryNotFoundException) { return true; }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            Thread.Sleep(200);
+        }
+        return false;
+    }
+
     /// <summary>檔案存在但讀不懂時呼叫:改名成 .corrupt-時間 備份起來,資料才救得回來。</summary>
     public static void BackupCorrupt(string path)
     {
