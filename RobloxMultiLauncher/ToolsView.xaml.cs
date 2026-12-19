@@ -1,453 +1,404 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
+using System.Windows.Interop;
+using System.Windows.Threading;
 using RobloxMultiLauncher.Services;
-using Shapes = System.Windows.Shapes;
+using Ellipse = System.Windows.Shapes.Ellipse;
 
 namespace RobloxMultiLauncher;
 
-/// <summary>主題商店分頁:目前主題的大預覽、開場動畫是否跟隨主題、全部主題的卡片。</summary>
-public partial class ThemesView : UserControl
+public partial class ToolsView : UserControl
 {
-    /// <summary>一張主題卡的所有可變部分,滑過 / 選取時一起更新。</summary>
-    private sealed class TileRef
-    {
-        public string Id = "";
-        public Border Tile = null!;
-        public Border Active = null!;
-        public TextBlock Hint = null!;
-        public TranslateTransform Lift = null!;
-        public DropShadowEffect Glow = null!;
-        public SolidColorBrush Edge = null!;
-        public Color Spark;
-        public bool Hover, Focus;
-    }
+    [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr h, int id, uint modifiers, uint vk);
+    [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr h, int id);
 
-    private const double TileMin = 236;   // 卡片最小寬度,視窗寬就多排幾欄
-    private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    private const int WM_HOTKEY = 0x0312, HkClick = 1, HkKey = 2;
+    private const uint VkF6 = 0x75, VkF7 = 0x76;
 
-    private readonly Dictionary<string, TileRef> _tiles = new();
-    private readonly Grid _heroHost = new();
-    private readonly DropShadowEffect _heroGlow = new() { BlurRadius = 46, ShadowDepth = 0, Opacity = .4, Color = Colors.Transparent };
-    private string? _heroId;
-    private bool _loading;
+    private static readonly string[] BtnNames = { "左鍵", "右鍵", "中鍵" };
+    private static readonly string[] TypeNames = { "單擊", "雙擊" };
+    private static readonly string[] KeyModes = { "連按(一直敲)", "按住不放" };
 
-    public ThemesView()
+    private readonly AutoClicker _clicker = new();
+    private readonly KeySpammer _keys = new();
+    private readonly DispatcherTimer _ui = new() { Interval = TimeSpan.FromMilliseconds(250) };
+
+    private int _btnIdx, _typeIdx, _keyModeIdx;
+    private ushort _vk = 0x20; // Space
+    private bool _clickPending, _keyPending;
+    private int _clickGen, _keyGen;
+    private IntPtr _hwnd;
+
+    private long _lastClickCount, _lastKeyCount;
+    private DateTime _lastTick = DateTime.UtcNow;
+    private double _clickCps, _keyCps;
+
+    public ToolsView()
     {
         InitializeComponent();
-        HeroPreview.Child = _heroHost;
-        HeroPreview.Effect = _heroGlow;
-        ThemeGrid.SizeChanged += (_, e) => { if (e.WidthChanged) Relayout(e.NewSize.Width); };
-        Build();
-        Loc.Changed += () => { Build(); Refresh(); };   // 換語言時主題名稱也要跟著換
+        ClickBtnMode.Content = BtnNames[_btnIdx];
+        ClickTypeBtn.Content = TypeNames[_typeIdx];
+        KeyModeBtn.Content = KeyModes[_keyModeIdx];
+
+        _clicker.Stopped += () => Dispatcher.InvokeAsync(UpdateUi);
+        _keys.Stopped += () => Dispatcher.InvokeAsync(UpdateUi);
+        _ui.Tick += (_, _) => Tick();
     }
 
-    /// <summary>切到這一頁時:同步畫面,標題與卡片依序浮上來。</summary>
+    /// <summary>由主視窗呼叫一次:取得視窗控制代碼並掛上快捷鍵訊息處理。</summary>
+    public void Attach(Window owner)
+    {
+        _hwnd = new WindowInteropHelper(owner).Handle;
+        HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
+    }
+
+    /// <summary>切到工具箱頁面時:註冊 F6 / F7、開始更新畫面。</summary>
     public void OnShown()
     {
-        Refresh();
-        Rise(Hdr, 0);
-        Rise(Hero, 70);
-        for (int i = 0; i < ThemeGrid.Children.Count; i++) Rise(ThemeGrid.Children[i], 160 + i * 45);
-        Scroll.ScrollToTop();
+        if (_hwnd == IntPtr.Zero) return;
+        bool a = RegisterHotKey(_hwnd, HkClick, 0, VkF6);
+        bool b = RegisterHotKey(_hwnd, HkKey, 0, VkF7);
+        HotkeyNote.Text = (!a || !b) ? "⚠ F6 / F7 快捷鍵被其他程式占用,請改用按鈕開始與停止。" : "";
+        RefreshClientInfo();
+        UpdateUi();
+        _ui.Start();
+        PlayIntro();
     }
 
-    /// <summary>主題被別的地方換掉(例如 Ctrl+K)時呼叫,更新上方資訊、大預覽與選取框。</summary>
-    public void Refresh()
+    /// <summary>離開工具箱頁面(或關閉程式)時:停止所有工具並釋放快捷鍵。</summary>
+    public void OnHidden()
     {
-        var t = Themes.Current;
-        var c = t.Cols;
-        CurName.Text = Loc.IsEn ? t.En : t.Zh;
-        CurDesc.Text = Loc.IsEn ? t.DescEn : t.DescZh;
-
-        // 五個寶石色:互相疊在一起的圓點,外圈用卡片色切開
-        CurDots.Children.Clear();
-        for (int i = 0; i < 5; i++)
-            CurDots.Children.Add(new Shapes.Ellipse
-            {
-                Width = 28, Height = 28, Margin = new Thickness(i == 0 ? 0 : -8, 0, 0, 0),
-                Fill = new SolidColorBrush(c[K.Stop0 + i]),
-                Stroke = Th.Brush("Card"), StrokeThickness = 3,
-            });
-
-        string st = UiSettings.Current.IntroStyle;
-        string label = st == "theme" ? IntroName(t.Intro) : st == "random" ? "隨機" : IntroName(st);
-        CurIntro.Text = Loc.T("開場動畫搭配:") + Loc.T(label);
-        _loading = true;
-        IntroFollowSw.IsChecked = UiSettings.Current.IntroStyle == "theme";
-        _loading = false;
-
-        ShowHeroPreview(t);
-        Mark(true);
-    }
-
-    private static string IntroName(string id) => id switch
-    {
-        "warp" => "躍遷", "glitch" => "故障", "rain" => "數位雨", "converge" => "聚能", _ => "經典",
-    };
-
-    private void IntroFollow_Click(object sender, RoutedEventArgs e)
-    {
-        if (_loading) return;
-        var s = UiSettings.Current;
-        if (IntroFollowSw.IsChecked == true) s.IntroStyle = "theme";
-        else if (s.IntroStyle == "theme") s.IntroStyle = "random";
-        UiSettings.Save();
-        Refresh();
-    }
-
-    // ---------- 大預覽 ----------
-    /// <summary>換主題時新的預覽疊在舊的上面淡入,光暈顏色跟著換成新主題的主色。</summary>
-    private void ShowHeroPreview(ThemeDef t)
-    {
-        if (_heroId == t.Id) return;
-        bool first = _heroId == null;
-        _heroId = t.Id;
-
-        var next = BuildPreview(t);
-        _heroHost.Children.Add(next);
-        var spark = t.Cols[K.Spark];
-
-        if (first || !SystemParameters.ClientAreaAnimation)
+        _ui.Stop();
+        _clickPending = _keyPending = false;
+        _clicker.Stop();
+        _keys.Stop();
+        if (_hwnd != IntPtr.Zero)
         {
-            while (_heroHost.Children.Count > 1) _heroHost.Children.RemoveAt(0);
-            _heroGlow.Color = spark;
+            UnregisterHotKey(_hwnd, HkClick);
+            UnregisterHotKey(_hwnd, HkKey);
+        }
+        UpdateUi();
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WM_HOTKEY)
+        {
+            int id = wParam.ToInt32();
+            if (id == HkClick) { ToggleClicker(true); handled = true; }
+            else if (id == HkKey) { ToggleKeys(true); handled = true; }
+        }
+        return IntPtr.Zero;
+    }
+
+    /// <summary>連點 / 連按間隔的下限(毫秒)。填 0 會無延遲狂送輸入,吃滿一顆 CPU 核心並塞爆輸入佇列。</summary>
+    private const double MinIntervalMs = 5;
+
+    private static double Num(TextBox box, double def, double min, double max)
+    {
+        if (!double.TryParse(box.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var v)) v = def;
+        v = Math.Clamp(v, min, max);
+        box.Text = v.ToString(CultureInfo.InvariantCulture);
+        return v;
+    }
+
+    // ---------- 連點器 ----------
+    private void ClickBtnMode_Click(object sender, RoutedEventArgs e)
+    {
+        _btnIdx = (_btnIdx + 1) % BtnNames.Length;
+        ClickBtnMode.Content = BtnNames[_btnIdx];
+    }
+
+    private void ClickType_Click(object sender, RoutedEventArgs e)
+    {
+        _typeIdx = (_typeIdx + 1) % TypeNames.Length;
+        ClickTypeBtn.Content = TypeNames[_typeIdx];
+    }
+
+    private void ClickToggle_Click(object sender, RoutedEventArgs e) => ToggleClicker(false);
+
+    private async void ToggleClicker(bool fromHotkey)
+    {
+        if (_clicker.IsRunning || _clickPending)
+        {
+            _clickPending = false;
+            _clicker.Stop();
+            UpdateUi();
             return;
         }
 
-        next.Opacity = 0;
-        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(420)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-        fade.Completed += (_, _) =>
-        {
-            // 只清掉比新預覽更底層的舊預覽,連點時上面還在淡入的不受影響
-            int idx = _heroHost.Children.IndexOf(next);
-            for (int i = idx - 1; i >= 0; i--) _heroHost.Children.RemoveAt(i);
-        };
-        next.BeginAnimation(OpacityProperty, fade);
-        ToColor(_heroGlow, DropShadowEffect.ColorProperty, spark, 420);
-    }
+        double interval = Num(IntervalBox, 100, MinIntervalMs, 3_600_000);
+        double jitter = Num(JitterBox, 0, 0, 90);
+        long max = (long)Num(CountBox, 0, 0, 1_000_000_000);
+        int delay = fromHotkey ? 0 : (int)Num(DelayBox, 3, 0, 60);
 
-    // ---------- 主題卡 ----------
-    private void Build()
-    {
-        ThemeGrid.Children.Clear();
-        _tiles.Clear();
-        foreach (var t in Themes.All)
+        int gen = ++_clickGen;
+        _clickPending = true;
+        for (int s = delay; s > 0 && _clickPending && gen == _clickGen; s--)
         {
-            var r = MakeTile(t);
-            _tiles[t.Id] = r;
-            ThemeGrid.Children.Add(r.Tile);
+            ClickToggleBtn.Content = $"{s} 秒後開始…(再按一次取消)";
+            ClickStatus.Text = "請把滑鼠移到要點擊的位置";
+            await Task.Delay(1000);
         }
-        CountTxt.Text = Themes.All.Length.ToString();
-        Relayout(ThemeGrid.ActualWidth);
-        Mark(false);
+        if (!_clickPending || gen != _clickGen) { UpdateUi(); return; }
+
+        _clickPending = false;
+        _lastClickCount = 0;
+        _clickCps = 0;
+        _clicker.Start((ClickButton)_btnIdx, _typeIdx == 1, interval, jitter, max);
+        UpdateUi();
     }
 
-    /// <summary>依可用寬度決定一排放幾張,卡片寬度均分,右邊不會留一條空白。</summary>
-    private void Relayout(double width)
+    // ---------- 按鍵連按 ----------
+    private void KeyBox_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (width <= 0) return;
-        int cols = Math.Clamp((int)((width + 14) / (TileMin + 14)), 1, 4);
-        if (ThemeGrid.Columns != cols) ThemeGrid.Columns = cols;
-    }
-
-    /// <summary>
-    /// 用該主題自己的顏色畫一個縮小的多開器畫面(星空、側欄、遊戲卡、底部控制列),
-    /// 所以不管現在用哪套都看得到真實樣子。座標以 320×190 為準,外面的 Viewbox 負責縮放。
-    /// </summary>
-    private static Viewbox BuildPreview(ThemeDef t)
-    {
-        var c = t.Cols;
-        const double W = 320, H = 190;
-        Color S(int i) => c[K.Stop0 + i % 5];
-
-        var cv = new Canvas
+        // Tab / Shift+Tab 照常移動鍵盤焦點,否則鍵盤焦點會卡在這個輸入框出不去(要綁定 Tab 請按 Ctrl+Tab)
+        if (e.Key == Key.Tab && (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) == 0) return;
+        e.Handled = true;
+        var key = e.Key switch
         {
-            Width = W, Height = H, Background = Br(c[K.Bg]),
-            Clip = new RectangleGeometry(new Rect(0, 0, W, H), 14, 14),
+            Key.System => e.SystemKey,
+            Key.ImeProcessed => e.ImeProcessedKey,
+            _ => e.Key,
         };
+        int vk = KeyInterop.VirtualKeyFromKey(key);
+        if (key == Key.None || vk == 0) return;
+        _vk = (ushort)vk;
+        KeyBox.Text = key.ToString();
+    }
 
-        // 星雲
-        Nebula(cv, c[K.Neb0], -70, -80, 270, 230);
-        Nebula(cv, c[K.Neb1], 150, -70, 260, 210);
-        Nebula(cv, c[K.Neb2], 40, 80, 300, 200);
+    private void KeyMode_Click(object sender, RoutedEventArgs e)
+    {
+        _keyModeIdx = (_keyModeIdx + 1) % KeyModes.Length;
+        KeyModeBtn.Content = KeyModes[_keyModeIdx];
+    }
 
-        // 星點與連線(用主題 id 當種子,同一套主題每次畫出來都一樣)
-        int seed = 17;
-        foreach (char ch in t.Id) seed = seed * 31 + ch;
-        var rng = new Random(seed);
-        var pts = new List<Point>();
-        for (int i = 0; i < 34; i++) pts.Add(new Point(rng.NextDouble() * W, rng.NextDouble() * H));
-        int lines = 0;
-        for (int i = 0; i < pts.Count && lines < 16; i++)
-            for (int j = i + 1; j < pts.Count && lines < 16; j++)
+    private void KeyToggle_Click(object sender, RoutedEventArgs e) => ToggleKeys(false);
+
+    private async void ToggleKeys(bool fromHotkey)
+    {
+        if (_keys.IsRunning || _keyPending)
+        {
+            _keyPending = false;
+            _keys.Stop();
+            UpdateUi();
+            return;
+        }
+
+        double interval = Num(KeyIntervalBox, 50, MinIntervalMs, 3_600_000);
+        long max = (long)Num(KeyCountBox, 0, 0, 1_000_000_000);
+        int delay = fromHotkey ? 0 : (int)Num(KeyDelayBox, 3, 0, 60);
+
+        int gen = ++_keyGen;
+        _keyPending = true;
+        for (int s = delay; s > 0 && _keyPending && gen == _keyGen; s--)
+        {
+            KeyToggleBtn.Content = $"{s} 秒後開始…(再按一次取消)";
+            KeyStatus.Text = "請切換到要輸入按鍵的視窗";
+            await Task.Delay(1000);
+        }
+        if (!_keyPending || gen != _keyGen) { UpdateUi(); return; }
+
+        _keyPending = false;
+        _lastKeyCount = 0;
+        _keyCps = 0;
+        _keys.Start(_vk, _keyModeIdx == 1, interval, 0, max);
+        UpdateUi();
+    }
+
+    // ---------- 畫面更新 ----------
+    private void Tick()
+    {
+        var now = DateTime.UtcNow;
+        double dt = (now - _lastTick).TotalSeconds;
+        if (dt >= 0.5)
+        {
+            long c = _clicker.Count, k = _keys.Count;
+            _clickCps = (c - _lastClickCount) / dt;
+            _keyCps = (k - _lastKeyCount) / dt;
+            _lastClickCount = c;
+            _lastKeyCount = k;
+            _lastTick = now;
+        }
+        UpdateUi();
+    }
+
+    private void UpdateUi()
+    {
+        if (!_clickPending)
+        {
+            if (_clicker.IsRunning)
             {
-                if ((pts[i] - pts[j]).Length > 48) continue;
-                cv.Children.Add(new Shapes.Line
-                {
-                    X1 = pts[i].X, Y1 = pts[i].Y, X2 = pts[j].X, Y2 = pts[j].Y,
-                    Stroke = Br(Al(c[K.Star], 46)), StrokeThickness = .6,
-                });
-                lines++;
+                ClickToggleBtn.Content = "■  停止連點(F6)";
+                ClickStatus.Text = $"連點中 · 已點擊 {_clicker.Count:N0} 次 · 約 {_clickCps:N0} 次/秒";
             }
-        foreach (var p in pts)
-        {
-            double d = 1 + rng.NextDouble() * 1.5;
-            Put(cv, new Shapes.Ellipse { Width = d, Height = d, Fill = Br(Al(c[K.Star], (byte)(110 + rng.Next(120)))) }, p.X, p.Y);
-        }
-
-        var hair = Br(Al(Colors.White, 26));
-
-        // 側欄:標誌 + 四個選單,第一個是選取中(主色漸層 + 光暈)
-        Put(cv, new Border
-        {
-            Width = 44, Height = 170, CornerRadius = new CornerRadius(10), Background = Br(Al(c[K.Side], 0xE8)),
-            BorderBrush = hair, BorderThickness = new Thickness(1),
-        }, 10, 10);
-        Put(cv, Box(20, 20, 7, Grad(S(0), S(1), 45)), 22, 20);
-        for (int i = 0; i < 4; i++)
-        {
-            var item = Box(24, 20, 7, i == 0 ? Grad(S(0), S(2), 45) : Br(Al(c[K.Card2], 0xD0)));
-            if (i == 0) item.Effect = new DropShadowEffect { Color = c[K.Spark], BlurRadius = 10, ShadowDepth = 0, Opacity = .55 };
-            Put(cv, item, 20, 54 + i * 26);
-        }
-
-        // 上方列:搜尋框 + 兩個頭像
-        var search = Box(124, 18, 9, Br(c[K.InputBg]));
-        search.BorderBrush = hair; search.BorderThickness = new Thickness(1);
-        Put(cv, search, 66, 12);
-        Put(cv, Box(44, 3, 1.5, Br(Al(c[K.TextDim], 0x90))), 80, 19.5);
-        Put(cv, new Shapes.Ellipse { Width = 18, Height = 18, Fill = Grad(S(2), S(3), 45) }, 268, 12);
-        Put(cv, new Shapes.Ellipse { Width = 18, Height = 18, Fill = Grad(S(4), S(0), 45) }, 288, 12);
-
-        // 三張遊戲卡,中間那張是選取中
-        for (int k = 0; k < 3; k++)
-        {
-            double x = 66 + k * 82;
-            var card = new Border
+            else
             {
-                Width = 74, Height = 98, CornerRadius = new CornerRadius(10),
-                Background = new LinearGradientBrush(c[K.CardTop], c[K.CardBot], 90),
-                BorderBrush = k == 1 ? Br(Al(c[K.Spark], 0xB0)) : Br(Al(c[K.Card2], 0xFF)), BorderThickness = new Thickness(1),
-            };
-            Put(cv, card, x, 42);
-            Put(cv, Box(62, 50, 7, Grad(S(k * 2), S(k * 2 + 2), 45)), x + 6, 48);
-            Put(cv, new Shapes.Ellipse { Width = 22, Height = 22, Fill = Br(Al(Colors.White, 40)) }, x + 36, 56);
-            Put(cv, Box(44, 5, 2.5, Br(Al(c[K.TextMain], 0xE0))), x + 6, 105);
-            Put(cv, Box(30, 4, 2, Br(Al(c[K.TextDim], 0xA0))), x + 6, 115);
-            Put(cv, Box(62, 12, 6, Grad(S(0), S(1), 0)), x + 6, 124);
+                ClickToggleBtn.Content = "▶  開始連點(F6)";
+                ClickStatus.Text = _clicker.StopReason.Length > 0
+                    ? $"已停止 · 共點擊 {_clicker.Count:N0} 次({_clicker.StopReason})"
+                    : "尚未啟動";
+            }
         }
 
-        // 底部控制列:進度條 + 啟動鈕
-        var bar = Box(244, 32, 10, Br(Al(c[K.Card], 0xE6)));
-        bar.BorderBrush = Br(Al(c[K.Card2], 0xFF)); bar.BorderThickness = new Thickness(1);
-        Put(cv, bar, 66, 148);
-        Put(cv, new Shapes.Ellipse { Width = 12, Height = 12, Fill = Grad(S(0), S(1), 45) }, 78, 158);
-        Put(cv, Box(150, 5, 2.5, Br(c[K.Card2])), 98, 161.5);
-        Put(cv, Box(96, 5, 2.5, Grad(S(0), S(3), 0)), 98, 161.5);
-        Put(cv, Box(48, 16, 8, Grad(S(0), S(1), 0)), 252, 156);
-
-        // 外框
-        cv.Children.Add(new Shapes.Rectangle
+        if (!_keyPending)
         {
-            Width = W, Height = H, RadiusX = 14, RadiusY = 14, Stroke = Br(Al(Colors.White, 40)), StrokeThickness = 1.2,
-            IsHitTestVisible = false,
-        });
-
-        return new Viewbox { Stretch = Stretch.Uniform, Child = cv };
-    }
-
-    private static void Nebula(Canvas cv, Color col, double x, double y, double w, double h)
-    {
-        // 主題裡的星雲色很淡,預覽縮小後要加強才看得到
-        byte a = (byte)Math.Min(170, col.A * 3.2);
-        var fill = new RadialGradientBrush();
-        fill.GradientStops.Add(new GradientStop(Al(col, a), 0));
-        fill.GradientStops.Add(new GradientStop(Al(col, 0), 1));
-        Put(cv, new Shapes.Ellipse { Width = w, Height = h, Fill = fill }, x, y);
-    }
-
-    private TileRef MakeTile(ThemeDef t)
-    {
-        var c = t.Cols;
-        var sp = c[K.Spark];
-        string title = Loc.IsEn ? t.En : t.Zh;
-
-        // 名稱 + 右側狀態(使用中 / 滑過時出現「套用」)
-        var name = new TextBlock
-        {
-            Text = title, FontSize = 14.5, FontWeight = FontWeights.SemiBold, Foreground = Br(c[K.TextMain]),
-            VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
-        };
-        var active = new Border
-        {
-            CornerRadius = new CornerRadius(9), Padding = new Thickness(9, 2, 9, 2), Background = Br(sp),
-            VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed,
-            Child = new TextBlock { Text = Loc.T("使用中"), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Br(c[K.Bg]) },
-        };
-        var hint = new TextBlock
-        {
-            Text = Loc.T("套用"), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = Br(sp),
-            VerticalAlignment = VerticalAlignment.Center, Opacity = 0,
-        };
-        var chip = new Grid { Margin = new Thickness(8, 0, 0, 0) };
-        chip.Children.Add(active); chip.Children.Add(hint);
-
-        var head = new Grid { Margin = new Thickness(2, 12, 2, 0) };
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Grid.SetColumn(chip, 1);
-        head.Children.Add(name); head.Children.Add(chip);
-
-        var desc = new TextBlock
-        {
-            Text = Loc.IsEn ? t.DescEn : t.DescZh, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Foreground = Br(c[K.TextDim]),
-            Margin = new Thickness(2, 4, 2, 0), VerticalAlignment = VerticalAlignment.Top,
-        };
-
-        // 底部:五個寶石色 + 這套主題搭配的開場動畫
-        var dots = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        for (int i = 0; i < 5; i++)
-            dots.Children.Add(new Shapes.Ellipse
+            if (_keys.IsRunning)
             {
-                Width = 14, Height = 14, Margin = new Thickness(i == 0 ? 0 : -4, 0, 0, 0),
-                Fill = Br(c[K.Stop0 + i]), Stroke = Br(Al(c[K.InputBg], 0xFF)), StrokeThickness = 1.5,
-            });
-        var introRow = new StackPanel { Orientation = Orientation.Horizontal };
-        introRow.Children.Add(new TextBlock
-        {
-            Text = "\uE768", FontFamily = IconFont, FontSize = 8.5, Foreground = Br(c[K.TextDim]),
-            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0),
-        });
-        introRow.Children.Add(new TextBlock { Text = Loc.T(IntroName(t.Intro)), FontSize = 10.5, Foreground = Br(c[K.TextDim]) });
-        var intro = new Border
-        {
-            CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 2, 9, 2), BorderThickness = new Thickness(1),
-            BorderBrush = Br(Al(c[K.TextDim], 0x50)), Child = introRow, VerticalAlignment = VerticalAlignment.Center,
-        };
-        var foot = new Grid { Margin = new Thickness(2, 12, 2, 2) };
-        foot.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Grid.SetColumn(intro, 1);
-        foot.Children.Add(dots); foot.Children.Add(intro);
-
-        var body = new Grid();
-        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var preview = BuildPreview(t);
-        Grid.SetRow(head, 1); Grid.SetRow(desc, 2); Grid.SetRow(foot, 3);
-        body.Children.Add(preview); body.Children.Add(head); body.Children.Add(desc); body.Children.Add(foot);
-
-        var lift = new TranslateTransform();
-        var glow = new DropShadowEffect { Color = sp, BlurRadius = 30, ShadowDepth = 0, Opacity = 0 };
-        var edge = new SolidColorBrush(Color.FromArgb(36, 255, 255, 255));
-        var ib = c[K.InputBg];
-        var tile = new Border
-        {
-            Margin = new Thickness(7, 0, 7, 14), Padding = new Thickness(10), CornerRadius = new CornerRadius(18),
-            Background = Br(Color.FromArgb(0xE6, ib.R, ib.G, ib.B)), BorderBrush = edge, BorderThickness = new Thickness(1.5),
-            Cursor = Cursors.Hand, RenderTransform = lift, Effect = glow, Child = body,
-            Focusable = true, FocusVisualStyle = null,
-        };
-        AutomationProperties.SetName(tile, title);
-
-        var r = new TileRef { Id = t.Id, Tile = tile, Active = active, Hint = hint, Lift = lift, Glow = glow, Edge = edge, Spark = sp };
-        tile.MouseEnter += (_, _) => { r.Hover = true; Restyle(r, true); };
-        tile.MouseLeave += (_, _) => { r.Hover = false; Restyle(r, true); };
-        tile.GotKeyboardFocus += (_, _) => { r.Focus = true; Restyle(r, true); };
-        tile.LostKeyboardFocus += (_, _) => { r.Focus = false; Restyle(r, true); };
-        tile.MouseLeftButtonUp += (_, _) => { Pick(t); Keyboard.ClearFocus(); };
-        tile.KeyDown += (_, e) =>
-        {
-            if (e.Key is not (Key.Enter or Key.Space)) return;
-            Pick(t); e.Handled = true;
-        };
-        return r;
-    }
-
-    private void Pick(ThemeDef t)
-    {
-        if (UiSettings.Current.Theme == t.Id) return;
-        Themes.Apply(t.Id);
-        AudioService.Play("select");
-        Refresh();
-    }
-
-    /// <summary>目前使用的主題:主色亮邊框 + 光暈 + 「使用中」;滑過或鍵盤選到的卡片會微微上浮並出現「套用」。</summary>
-    private void Mark(bool animate)
-    {
-        foreach (var r in _tiles.Values) Restyle(r, animate);
-    }
-
-    private static void Restyle(TileRef r, bool animate)
-    {
-        bool on = r.Id == UiSettings.Current.Theme;
-        bool hot = r.Hover || r.Focus;
-        var sp = r.Spark;
-        var edge = on ? sp : hot ? Color.FromArgb(170, sp.R, sp.G, sp.B) : Color.FromArgb(36, 255, 255, 255);
-        int ms = animate ? 170 : 0;
-
-        ToColor(r.Edge, SolidColorBrush.ColorProperty, edge, ms);
-        To(r.Glow, DropShadowEffect.OpacityProperty, on ? .4 : hot ? .28 : 0, ms);
-        To(r.Lift, TranslateTransform.YProperty, hot ? -4 : 0, ms);
-        r.Active.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        r.Hint.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
-        To(r.Hint, OpacityProperty, hot && !on ? 1 : 0, ms);
-    }
-
-    // ---------- 小工具 ----------
-    private static SolidColorBrush Br(Color x) => new(x);
-    private static Color Al(Color x, byte a) => Color.FromArgb(a, x.R, x.G, x.B);
-    private static LinearGradientBrush Grad(Color a, Color b, double angle) => new(a, b, angle);
-    private static Border Box(double w, double h, double r, Brush fill) =>
-        new() { Width = w, Height = h, CornerRadius = new CornerRadius(r), Background = fill };
-
-    private static T Put<T>(Canvas cv, T el, double x, double y) where T : UIElement
-    {
-        Canvas.SetLeft(el, x); Canvas.SetTop(el, y);
-        cv.Children.Add(el);
-        return el;
-    }
-
-    /// <summary>數值動畫;ms = 0 或系統關閉動畫時直接設值。</summary>
-    private static void To<T>(T el, DependencyProperty p, double v, int ms) where T : DependencyObject, IAnimatable
-    {
-        if (ms <= 0 || !SystemParameters.ClientAreaAnimation)
-        {
-            el.BeginAnimation(p, null);
-            el.SetValue(p, v);
-            return;
+                KeyToggleBtn.Content = "■  停止連按(F7)";
+                KeyStatus.Text = _keys.Holding
+                    ? $"按住 {KeyBox.Text} 中…"
+                    : $"連按中 · 已按 {_keys.Count:N0} 次 · 約 {_keyCps:N0} 次/秒";
+            }
+            else
+            {
+                KeyToggleBtn.Content = "▶  開始連按(F7)";
+                KeyStatus.Text = _keys.StopReason.Length > 0
+                    ? $"已停止 · 共按 {_keys.Count:N0} 次({_keys.StopReason})"
+                    : "尚未啟動";
+            }
         }
-        el.BeginAnimation(p, new DoubleAnimation(v, TimeSpan.FromMilliseconds(ms)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        UpdateLive();
     }
 
-    private static void ToColor<T>(T el, DependencyProperty p, Color v, int ms) where T : DependencyObject, IAnimatable
+    private Brush Res(string key) => (Brush)FindResource(key);
+
+    /// <summary>左側儀表:狀態文字 + 顏色、累計數字、主按鈕換成停止樣式、運行中卡片亮綠邊。</summary>
+    private void UpdateLive()
     {
-        if (ms <= 0 || !SystemParameters.ClientAreaAnimation)
+        ApplyLive(ClickCard, ClickStateDot, ClickState, ClickToggleBtn, ClickCountText, ClickCpsText,
+                  _clicker.IsRunning, _clickPending, _clicker.Count, _clickCps, "累計點擊");
+        ApplyLive(KeyCard, KeyStateDot, KeyState, KeyToggleBtn, KeyCountText, KeyCpsText,
+                  _keys.IsRunning, _keyPending, _keys.Count, _keyCps, "累計按鍵");
+    }
+
+    private void ApplyLive(Border card, Ellipse dot, TextBlock state, Button toggle, TextBlock count, TextBlock cps,
+                           bool running, bool pending, long total, double perSec, string idleLabel)
+    {
+        string key = running ? "Good" : pending ? "Warn" : "TextDim";
+        dot.Fill = Res(key);
+        state.Foreground = Res(key);
+        state.Text = running ? "運行中" : pending ? "倒數中" : "待命";
+        count.Text = total.ToString("N0");
+        cps.Text = running ? $"{idleLabel} · 約 {perSec:N0} 次/秒" : idleLabel;
+
+        var want = (Style)FindResource(running || pending ? "BtnSoftDanger" : "BtnPrimary");
+        if (!ReferenceEquals(toggle.Style, want)) toggle.Style = want;
+
+        if (running)
         {
-            el.BeginAnimation(p, null);
-            el.SetValue(p, v);
-            return;
+            card.BorderBrush = Res("Good");
+            card.Effect ??= new DropShadowEffect { Color = Color.FromRgb(0x3D, 0xDC, 0x97), BlurRadius = 26, ShadowDepth = 0, Opacity = 0.28 };
         }
-        el.BeginAnimation(p, new ColorAnimation(v, TimeSpan.FromMilliseconds(ms)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        else
+        {
+            card.ClearValue(Border.BorderBrushProperty);
+            card.Effect = null;
+        }
+    }
+
+    // ---------- 入場動畫 ----------
+    /// <summary>每次切到工具箱:標題先滑入,四張卡片再依序浮上來。</summary>
+    private void PlayIntro()
+    {
+        Rise(Hdr, 0);
+        int i = 1;
+        foreach (UIElement el in Sections.Children) Rise(el, 80 * i++);
     }
 
     private static void Rise(UIElement el, int delayMs)
     {
         var shift = new TranslateTransform(0, 18);
-        var keep = el.RenderTransform;
         el.RenderTransform = shift;
         var begin = TimeSpan.FromMilliseconds(delayMs);
         el.Opacity = 0;
         el.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(380)) { BeginTime = begin });
-        var move = new DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(460)) { BeginTime = begin, EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut } };
-        move.Completed += (_, _) => el.RenderTransform = keep;   // 動畫結束還給卡片原本的上浮效果
-        shift.BeginAnimation(TranslateTransform.YProperty, move);
+        shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(460))
+        {
+            BeginTime = begin,
+            EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut },
+        });
     }
+
+    // ---------- 客戶端效能 ----------
+    private void RefreshClientInfo() =>
+        ClientInfo.Text = $"目前偵測到 {ClientToolsService.Count()} 個 Roblox 客戶端";
+
+    private void ShowPerf(string what, int ok, int total)
+    {
+        RefreshClientInfo();
+        PerfResult.Text = total == 0
+            ? "沒有運行中的客戶端。"
+            : $"{what}:成功 {ok}/{total}" + (ok < total ? "(部分客戶端拒絕存取)" : "");
+    }
+
+    private void LowPriority_Click(object sender, RoutedEventArgs e)
+    {
+        var (ok, total) = ClientToolsService.SetPriority(ProcessPriorityClass.BelowNormal);
+        ShowPerf("設為低優先順序", ok, total);
+    }
+
+    private void NormalPriority_Click(object sender, RoutedEventArgs e)
+    {
+        var (ok, total) = ClientToolsService.SetPriority(ProcessPriorityClass.Normal);
+        ShowPerf("還原一般優先順序", ok, total);
+    }
+
+    private void TrimMemory_Click(object sender, RoutedEventArgs e)
+    {
+        var (ok, total, freed) = ClientToolsService.TrimMemory();
+        ShowPerf($"釋放記憶體(約 {freed} MB)", ok, total);
+    }
+
+    private void MinimizeAll_Click(object sender, RoutedEventArgs e)
+    {
+        var (ok, total) = ClientToolsService.ShowAll(true);
+        ShowPerf("最小化視窗", ok, total);
+    }
+
+    private void RestoreAll_Click(object sender, RoutedEventArgs e)
+    {
+        var (ok, total) = ClientToolsService.ShowAll(false);
+        ShowPerf("還原視窗", ok, total);
+    }
+
+    // ---------- 清理 ----------
+    private static string FormatBytes(long b) =>
+        b >= 1024 * 1024 ? $"{b / 1024.0 / 1024.0:N1} MB" : $"{b / 1024.0:N0} KB";
+
+    private bool _cleaning;
+
+    private async void RunClean(string what, Func<ClientToolsService.CleanResult> clean)
+    {
+        if (_cleaning) return;
+        if (MessageBox.Show($"要{what}嗎?", "清理", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        _cleaning = true;
+        CleanResult.Text = "清理中…";
+        try
+        {
+            // 暫存檔很多時刪檔要好幾秒:放到背景執行,不要凍結整個視窗
+            var r = await Task.Run(clean);
+            CleanResult.Text = r.Blocked
+                ? "請先關閉所有 Roblox 客戶端再清理。"
+                : $"{what}完成:刪除 {r.Files:N0} 個檔案,釋放約 {FormatBytes(r.Bytes)}。";
+        }
+        catch (Exception ex)
+        {
+            CleanResult.Text = $"清理失敗:{ex.Message}";
+        }
+        finally { _cleaning = false; }
+    }
+
+    private void CleanLogs_Click(object sender, RoutedEventArgs e) =>
+        RunClean("清除紀錄檔", ClientToolsService.CleanLogs);
+
+    private void CleanCache_Click(object sender, RoutedEventArgs e) =>
+        RunClean("清除下載暫存", ClientToolsService.CleanDownloadCache);
 }

@@ -1,21 +1,47 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using RobloxMultiLauncher.Services;
+using Shapes = System.Windows.Shapes;
 
 namespace RobloxMultiLauncher;
 
-/// <summary>主題商店分頁:目前主題、開場動畫是否跟隨主題、全部主題的卡片。</summary>
+/// <summary>主題商店分頁:目前主題的大預覽、開場動畫是否跟隨主題、全部主題的卡片。</summary>
 public partial class ThemesView : UserControl
 {
-    private readonly Dictionary<string, (Border Tile, TextBlock Badge, Color Spark)> _tiles = new();
+    /// <summary>一張主題卡的所有可變部分,滑過 / 選取時一起更新。</summary>
+    private sealed class TileRef
+    {
+        public string Id = "";
+        public Border Tile = null!;
+        public Border Active = null!;
+        public TextBlock Hint = null!;
+        public TranslateTransform Lift = null!;
+        public DropShadowEffect Glow = null!;
+        public SolidColorBrush Edge = null!;
+        public Color Spark;
+        public bool Hover, Focus;
+    }
+
+    private const double TileMin = 236;   // 卡片最小寬度,視窗寬就多排幾欄
+    private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+
+    private readonly Dictionary<string, TileRef> _tiles = new();
+    private readonly Grid _heroHost = new();
+    private readonly DropShadowEffect _heroGlow = new() { BlurRadius = 46, ShadowDepth = 0, Opacity = .4, Color = Colors.Transparent };
+    private string? _heroId;
     private bool _loading;
 
     public ThemesView()
     {
         InitializeComponent();
+        HeroPreview.Child = _heroHost;
+        HeroPreview.Effect = _heroGlow;
+        ThemeGrid.SizeChanged += (_, e) => { if (e.WidthChanged) Relayout(e.NewSize.Width); };
         Build();
         Loc.Changed += () => { Build(); Refresh(); };   // 換語言時主題名稱也要跟著換
     }
@@ -30,27 +56,33 @@ public partial class ThemesView : UserControl
         Scroll.ScrollToTop();
     }
 
-    /// <summary>主題被別的地方換掉(例如 Ctrl+K)時呼叫,更新上方資訊與選取框。</summary>
+    /// <summary>主題被別的地方換掉(例如 Ctrl+K)時呼叫,更新上方資訊、大預覽與選取框。</summary>
     public void Refresh()
     {
         var t = Themes.Current;
         var c = t.Cols;
         CurName.Text = Loc.IsEn ? t.En : t.Zh;
         CurDesc.Text = Loc.IsEn ? t.DescEn : t.DescZh;
+
+        // 五個寶石色:互相疊在一起的圓點,外圈用卡片色切開
         CurDots.Children.Clear();
         for (int i = 0; i < 5; i++)
-            CurDots.Children.Add(new System.Windows.Shapes.Ellipse
+            CurDots.Children.Add(new Shapes.Ellipse
             {
-                Width = 16, Height = 16, Margin = new Thickness(0, 0, 8, 0), Fill = new SolidColorBrush(c[K.Stop0 + i]),
-                Stroke = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), StrokeThickness = 1,
+                Width = 28, Height = 28, Margin = new Thickness(i == 0 ? 0 : -8, 0, 0, 0),
+                Fill = new SolidColorBrush(c[K.Stop0 + i]),
+                Stroke = Th.Brush("Card"), StrokeThickness = 3,
             });
+
         string st = UiSettings.Current.IntroStyle;
         string label = st == "theme" ? IntroName(t.Intro) : st == "random" ? "隨機" : IntroName(st);
         CurIntro.Text = Loc.T("開場動畫搭配:") + Loc.T(label);
         _loading = true;
         IntroFollowSw.IsChecked = UiSettings.Current.IntroStyle == "theme";
         _loading = false;
-        Mark();
+
+        ShowHeroPreview(t);
+        Mark(true);
     }
 
     private static string IntroName(string id) => id switch
@@ -68,6 +100,37 @@ public partial class ThemesView : UserControl
         Refresh();
     }
 
+    // ---------- 大預覽 ----------
+    /// <summary>換主題時新的預覽疊在舊的上面淡入,光暈顏色跟著換成新主題的主色。</summary>
+    private void ShowHeroPreview(ThemeDef t)
+    {
+        if (_heroId == t.Id) return;
+        bool first = _heroId == null;
+        _heroId = t.Id;
+
+        var next = BuildPreview(t);
+        _heroHost.Children.Add(next);
+        var spark = t.Cols[K.Spark];
+
+        if (first || !SystemParameters.ClientAreaAnimation)
+        {
+            while (_heroHost.Children.Count > 1) _heroHost.Children.RemoveAt(0);
+            _heroGlow.Color = spark;
+            return;
+        }
+
+        next.Opacity = 0;
+        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(420)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+        fade.Completed += (_, _) =>
+        {
+            // 只清掉比新預覽更底層的舊預覽,連點時上面還在淡入的不受影響
+            int idx = _heroHost.Children.IndexOf(next);
+            for (int i = idx - 1; i >= 0; i--) _heroHost.Children.RemoveAt(i);
+        };
+        next.BeginAnimation(OpacityProperty, fade);
+        ToColor(_heroGlow, DropShadowEffect.ColorProperty, spark, 420);
+    }
+
     // ---------- 主題卡 ----------
     private void Build()
     {
@@ -75,58 +138,237 @@ public partial class ThemesView : UserControl
         _tiles.Clear();
         foreach (var t in Themes.All)
         {
-            var tile = MakeTile(t, out var badge);
-            _tiles[t.Id] = (tile, badge, t.Cols[K.Spark]);
-            ThemeGrid.Children.Add(tile);
+            var r = MakeTile(t);
+            _tiles[t.Id] = r;
+            ThemeGrid.Children.Add(r.Tile);
         }
-        Mark();
+        CountTxt.Text = Themes.All.Length.ToString();
+        Relayout(ThemeGrid.ActualWidth);
+        Mark(false);
     }
 
-    /// <summary>一張主題卡:用該主題自己的顏色畫迷你預覽,所以不管現在用哪套都看得到真實樣子。</summary>
-    private Border MakeTile(ThemeDef t, out TextBlock badge)
+    /// <summary>依可用寬度決定一排放幾張,卡片寬度均分,右邊不會留一條空白。</summary>
+    private void Relayout(double width)
+    {
+        if (width <= 0) return;
+        int cols = Math.Clamp((int)((width + 14) / (TileMin + 14)), 1, 4);
+        if (ThemeGrid.Columns != cols) ThemeGrid.Columns = cols;
+    }
+
+    /// <summary>
+    /// 用該主題自己的顏色畫一個縮小的多開器畫面(星空、側欄、遊戲卡、底部控制列),
+    /// 所以不管現在用哪套都看得到真實樣子。座標以 320×190 為準,外面的 Viewbox 負責縮放。
+    /// </summary>
+    private static Viewbox BuildPreview(ThemeDef t)
     {
         var c = t.Cols;
-        static SolidColorBrush B(Color x) => new(x);
+        const double W = 320, H = 190;
+        Color S(int i) => c[K.Stop0 + i % 5];
 
-        var mock = new Grid();
-        mock.Children.Add(new Border { Width = 38, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(9), CornerRadius = new CornerRadius(8), Background = B(c[K.Side]) });
-        mock.Children.Add(new Border { Margin = new Thickness(56, 9, 9, 34), CornerRadius = new CornerRadius(8), Background = B(c[K.Card]) });
-        mock.Children.Add(new Border
+        var cv = new Canvas
         {
-            Height = 12, Margin = new Thickness(56, 0, 9, 11), VerticalAlignment = VerticalAlignment.Bottom, CornerRadius = new CornerRadius(6),
-            Background = new LinearGradientBrush(c[K.Stop0 + 1], c[K.Stop0], 0),
+            Width = W, Height = H, Background = Br(c[K.Bg]),
+            Clip = new RectangleGeometry(new Rect(0, 0, W, H), 14, 14),
+        };
+
+        // 星雲
+        Nebula(cv, c[K.Neb0], -70, -80, 270, 230);
+        Nebula(cv, c[K.Neb1], 150, -70, 260, 210);
+        Nebula(cv, c[K.Neb2], 40, 80, 300, 200);
+
+        // 星點與連線(用主題 id 當種子,同一套主題每次畫出來都一樣)
+        int seed = 17;
+        foreach (char ch in t.Id) seed = seed * 31 + ch;
+        var rng = new Random(seed);
+        var pts = new List<Point>();
+        for (int i = 0; i < 34; i++) pts.Add(new Point(rng.NextDouble() * W, rng.NextDouble() * H));
+        int lines = 0;
+        for (int i = 0; i < pts.Count && lines < 16; i++)
+            for (int j = i + 1; j < pts.Count && lines < 16; j++)
+            {
+                if ((pts[i] - pts[j]).Length > 48) continue;
+                cv.Children.Add(new Shapes.Line
+                {
+                    X1 = pts[i].X, Y1 = pts[i].Y, X2 = pts[j].X, Y2 = pts[j].Y,
+                    Stroke = Br(Al(c[K.Star], 46)), StrokeThickness = .6,
+                });
+                lines++;
+            }
+        foreach (var p in pts)
+        {
+            double d = 1 + rng.NextDouble() * 1.5;
+            Put(cv, new Shapes.Ellipse { Width = d, Height = d, Fill = Br(Al(c[K.Star], (byte)(110 + rng.Next(120)))) }, p.X, p.Y);
+        }
+
+        var hair = Br(Al(Colors.White, 26));
+
+        // 側欄:標誌 + 四個選單,第一個是選取中(主色漸層 + 光暈)
+        Put(cv, new Border
+        {
+            Width = 44, Height = 170, CornerRadius = new CornerRadius(10), Background = Br(Al(c[K.Side], 0xE8)),
+            BorderBrush = hair, BorderThickness = new Thickness(1),
+        }, 10, 10);
+        Put(cv, Box(20, 20, 7, Grad(S(0), S(1), 45)), 22, 20);
+        for (int i = 0; i < 4; i++)
+        {
+            var item = Box(24, 20, 7, i == 0 ? Grad(S(0), S(2), 45) : Br(Al(c[K.Card2], 0xD0)));
+            if (i == 0) item.Effect = new DropShadowEffect { Color = c[K.Spark], BlurRadius = 10, ShadowDepth = 0, Opacity = .55 };
+            Put(cv, item, 20, 54 + i * 26);
+        }
+
+        // 上方列:搜尋框 + 兩個頭像
+        var search = Box(124, 18, 9, Br(c[K.InputBg]));
+        search.BorderBrush = hair; search.BorderThickness = new Thickness(1);
+        Put(cv, search, 66, 12);
+        Put(cv, Box(44, 3, 1.5, Br(Al(c[K.TextDim], 0x90))), 80, 19.5);
+        Put(cv, new Shapes.Ellipse { Width = 18, Height = 18, Fill = Grad(S(2), S(3), 45) }, 268, 12);
+        Put(cv, new Shapes.Ellipse { Width = 18, Height = 18, Fill = Grad(S(4), S(0), 45) }, 288, 12);
+
+        // 三張遊戲卡,中間那張是選取中
+        for (int k = 0; k < 3; k++)
+        {
+            double x = 66 + k * 82;
+            var card = new Border
+            {
+                Width = 74, Height = 98, CornerRadius = new CornerRadius(10),
+                Background = new LinearGradientBrush(c[K.CardTop], c[K.CardBot], 90),
+                BorderBrush = k == 1 ? Br(Al(c[K.Spark], 0xB0)) : Br(Al(c[K.Card2], 0xFF)), BorderThickness = new Thickness(1),
+            };
+            Put(cv, card, x, 42);
+            Put(cv, Box(62, 50, 7, Grad(S(k * 2), S(k * 2 + 2), 45)), x + 6, 48);
+            Put(cv, new Shapes.Ellipse { Width = 22, Height = 22, Fill = Br(Al(Colors.White, 40)) }, x + 36, 56);
+            Put(cv, Box(44, 5, 2.5, Br(Al(c[K.TextMain], 0xE0))), x + 6, 105);
+            Put(cv, Box(30, 4, 2, Br(Al(c[K.TextDim], 0xA0))), x + 6, 115);
+            Put(cv, Box(62, 12, 6, Grad(S(0), S(1), 0)), x + 6, 124);
+        }
+
+        // 底部控制列:進度條 + 啟動鈕
+        var bar = Box(244, 32, 10, Br(Al(c[K.Card], 0xE6)));
+        bar.BorderBrush = Br(Al(c[K.Card2], 0xFF)); bar.BorderThickness = new Thickness(1);
+        Put(cv, bar, 66, 148);
+        Put(cv, new Shapes.Ellipse { Width = 12, Height = 12, Fill = Grad(S(0), S(1), 45) }, 78, 158);
+        Put(cv, Box(150, 5, 2.5, Br(c[K.Card2])), 98, 161.5);
+        Put(cv, Box(96, 5, 2.5, Grad(S(0), S(3), 0)), 98, 161.5);
+        Put(cv, Box(48, 16, 8, Grad(S(0), S(1), 0)), 252, 156);
+
+        // 外框
+        cv.Children.Add(new Shapes.Rectangle
+        {
+            Width = W, Height = H, RadiusX = 14, RadiusY = 14, Stroke = Br(Al(Colors.White, 40)), StrokeThickness = 1.2,
+            IsHitTestVisible = false,
         });
-        var preview = new Border { Height = 84, CornerRadius = new CornerRadius(11), Background = B(c[K.Bg]), BorderBrush = B(Color.FromArgb(40, 255, 255, 255)), BorderThickness = new Thickness(1), Child = mock };
 
-        var dots = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 11, 0, 0) };
+        return new Viewbox { Stretch = Stretch.Uniform, Child = cv };
+    }
+
+    private static void Nebula(Canvas cv, Color col, double x, double y, double w, double h)
+    {
+        // 主題裡的星雲色很淡,預覽縮小後要加強才看得到
+        byte a = (byte)Math.Min(170, col.A * 3.2);
+        var fill = new RadialGradientBrush();
+        fill.GradientStops.Add(new GradientStop(Al(col, a), 0));
+        fill.GradientStops.Add(new GradientStop(Al(col, 0), 1));
+        Put(cv, new Shapes.Ellipse { Width = w, Height = h, Fill = fill }, x, y);
+    }
+
+    private TileRef MakeTile(ThemeDef t)
+    {
+        var c = t.Cols;
+        var sp = c[K.Spark];
+        string title = Loc.IsEn ? t.En : t.Zh;
+
+        // 名稱 + 右側狀態(使用中 / 滑過時出現「套用」)
+        var name = new TextBlock
+        {
+            Text = title, FontSize = 14.5, FontWeight = FontWeights.SemiBold, Foreground = Br(c[K.TextMain]),
+            VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        var active = new Border
+        {
+            CornerRadius = new CornerRadius(9), Padding = new Thickness(9, 2, 9, 2), Background = Br(sp),
+            VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed,
+            Child = new TextBlock { Text = Loc.T("使用中"), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Br(c[K.Bg]) },
+        };
+        var hint = new TextBlock
+        {
+            Text = Loc.T("套用"), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = Br(sp),
+            VerticalAlignment = VerticalAlignment.Center, Opacity = 0,
+        };
+        var chip = new Grid { Margin = new Thickness(8, 0, 0, 0) };
+        chip.Children.Add(active); chip.Children.Add(hint);
+
+        var head = new Grid { Margin = new Thickness(2, 12, 2, 0) };
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(chip, 1);
+        head.Children.Add(name); head.Children.Add(chip);
+
+        var desc = new TextBlock
+        {
+            Text = Loc.IsEn ? t.DescEn : t.DescZh, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Foreground = Br(c[K.TextDim]),
+            Margin = new Thickness(2, 4, 2, 0), VerticalAlignment = VerticalAlignment.Top,
+        };
+
+        // 底部:五個寶石色 + 這套主題搭配的開場動畫
+        var dots = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         for (int i = 0; i < 5; i++)
-            dots.Children.Add(new System.Windows.Shapes.Ellipse { Width = 12, Height = 12, Margin = new Thickness(0, 0, 6, 0), Fill = B(c[K.Stop0 + i]) });
+            dots.Children.Add(new Shapes.Ellipse
+            {
+                Width = 14, Height = 14, Margin = new Thickness(i == 0 ? 0 : -4, 0, 0, 0),
+                Fill = Br(c[K.Stop0 + i]), Stroke = Br(Al(c[K.InputBg], 0xFF)), StrokeThickness = 1.5,
+            });
+        var introRow = new StackPanel { Orientation = Orientation.Horizontal };
+        introRow.Children.Add(new TextBlock
+        {
+            Text = "\uE768", FontFamily = IconFont, FontSize = 8.5, Foreground = Br(c[K.TextDim]),
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0),
+        });
+        introRow.Children.Add(new TextBlock { Text = Loc.T(IntroName(t.Intro)), FontSize = 10.5, Foreground = Br(c[K.TextDim]) });
+        var intro = new Border
+        {
+            CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 2, 9, 2), BorderThickness = new Thickness(1),
+            BorderBrush = Br(Al(c[K.TextDim], 0x50)), Child = introRow, VerticalAlignment = VerticalAlignment.Center,
+        };
+        var foot = new Grid { Margin = new Thickness(2, 12, 2, 2) };
+        foot.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(intro, 1);
+        foot.Children.Add(dots); foot.Children.Add(intro);
 
-        var name = new TextBlock { Text = Loc.IsEn ? t.En : t.Zh, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = B(c[K.TextMain]), Margin = new Thickness(0, 9, 0, 0) };
-        var desc = new TextBlock { Text = Loc.IsEn ? t.DescEn : t.DescZh, FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = B(c[K.TextDim]), Margin = new Thickness(0, 3, 0, 0) };
-        badge = new TextBlock { Text = Loc.T("使用中"), FontSize = 11, FontWeight = FontWeights.Bold, Foreground = B(c[K.Spark]), Margin = new Thickness(0, 7, 0, 0), Visibility = Visibility.Collapsed };
+        var body = new Grid();
+        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var preview = BuildPreview(t);
+        Grid.SetRow(head, 1); Grid.SetRow(desc, 2); Grid.SetRow(foot, 3);
+        body.Children.Add(preview); body.Children.Add(head); body.Children.Add(desc); body.Children.Add(foot);
 
-        var body = new StackPanel();
-        body.Children.Add(preview); body.Children.Add(dots); body.Children.Add(name); body.Children.Add(desc); body.Children.Add(badge);
-
-        var scale = new ScaleTransform(1, 1);
+        var lift = new TranslateTransform();
+        var glow = new DropShadowEffect { Color = sp, BlurRadius = 30, ShadowDepth = 0, Opacity = 0 };
+        var edge = new SolidColorBrush(Color.FromArgb(36, 255, 255, 255));
+        var ib = c[K.InputBg];
         var tile = new Border
         {
-            Width = 210, Margin = new Thickness(0, 0, 14, 14), Padding = new Thickness(12), CornerRadius = new CornerRadius(16),
-            Background = B(Color.FromArgb(0xE6, c[K.InputBg].R, c[K.InputBg].G, c[K.InputBg].B)),
-            BorderBrush = B(Color.FromArgb(40, 255, 255, 255)), BorderThickness = new Thickness(1.5),
-            Cursor = Cursors.Hand, RenderTransformOrigin = new Point(.5, .5), RenderTransform = scale, Child = body,
+            Margin = new Thickness(7, 0, 7, 14), Padding = new Thickness(10), CornerRadius = new CornerRadius(18),
+            Background = Br(Color.FromArgb(0xE6, ib.R, ib.G, ib.B)), BorderBrush = edge, BorderThickness = new Thickness(1.5),
+            Cursor = Cursors.Hand, RenderTransform = lift, Effect = glow, Child = body,
+            Focusable = true, FocusVisualStyle = null,
         };
-        void Zoom(double to)
+        AutomationProperties.SetName(tile, title);
+
+        var r = new TileRef { Id = t.Id, Tile = tile, Active = active, Hint = hint, Lift = lift, Glow = glow, Edge = edge, Spark = sp };
+        tile.MouseEnter += (_, _) => { r.Hover = true; Restyle(r, true); };
+        tile.MouseLeave += (_, _) => { r.Hover = false; Restyle(r, true); };
+        tile.GotKeyboardFocus += (_, _) => { r.Focus = true; Restyle(r, true); };
+        tile.LostKeyboardFocus += (_, _) => { r.Focus = false; Restyle(r, true); };
+        tile.MouseLeftButtonUp += (_, _) => { Pick(t); Keyboard.ClearFocus(); };
+        tile.KeyDown += (_, e) =>
         {
-            var a = new DoubleAnimation(to, TimeSpan.FromMilliseconds(140)) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, a);
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, a);
-        }
-        tile.MouseEnter += (_, _) => Zoom(1.04);
-        tile.MouseLeave += (_, _) => Zoom(1);
-        tile.MouseLeftButtonUp += (_, _) => Pick(t);
-        return tile;
+            if (e.Key is not (Key.Enter or Key.Space)) return;
+            Pick(t); e.Handled = true;
+        };
+        return r;
     }
 
     private void Pick(ThemeDef t)
@@ -137,17 +379,63 @@ public partial class ThemesView : UserControl
         Refresh();
     }
 
-    /// <summary>目前使用的主題:亮邊框 + 「使用中」。</summary>
-    private void Mark()
+    /// <summary>目前使用的主題:主色亮邊框 + 光暈 + 「使用中」;滑過或鍵盤選到的卡片會微微上浮並出現「套用」。</summary>
+    private void Mark(bool animate)
     {
-        string cur = UiSettings.Current.Theme;
-        foreach (var (id, v) in _tiles)
+        foreach (var r in _tiles.Values) Restyle(r, animate);
+    }
+
+    private static void Restyle(TileRef r, bool animate)
+    {
+        bool on = r.Id == UiSettings.Current.Theme;
+        bool hot = r.Hover || r.Focus;
+        var sp = r.Spark;
+        var edge = on ? sp : hot ? Color.FromArgb(170, sp.R, sp.G, sp.B) : Color.FromArgb(36, 255, 255, 255);
+        int ms = animate ? 170 : 0;
+
+        ToColor(r.Edge, SolidColorBrush.ColorProperty, edge, ms);
+        To(r.Glow, DropShadowEffect.OpacityProperty, on ? .4 : hot ? .28 : 0, ms);
+        To(r.Lift, TranslateTransform.YProperty, hot ? -4 : 0, ms);
+        r.Active.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        r.Hint.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+        To(r.Hint, OpacityProperty, hot && !on ? 1 : 0, ms);
+    }
+
+    // ---------- 小工具 ----------
+    private static SolidColorBrush Br(Color x) => new(x);
+    private static Color Al(Color x, byte a) => Color.FromArgb(a, x.R, x.G, x.B);
+    private static LinearGradientBrush Grad(Color a, Color b, double angle) => new(a, b, angle);
+    private static Border Box(double w, double h, double r, Brush fill) =>
+        new() { Width = w, Height = h, CornerRadius = new CornerRadius(r), Background = fill };
+
+    private static T Put<T>(Canvas cv, T el, double x, double y) where T : UIElement
+    {
+        Canvas.SetLeft(el, x); Canvas.SetTop(el, y);
+        cv.Children.Add(el);
+        return el;
+    }
+
+    /// <summary>數值動畫;ms = 0 或系統關閉動畫時直接設值。</summary>
+    private static void To<T>(T el, DependencyProperty p, double v, int ms) where T : DependencyObject, IAnimatable
+    {
+        if (ms <= 0 || !SystemParameters.ClientAreaAnimation)
         {
-            bool on = id == cur;
-            v.Tile.BorderBrush = on ? new SolidColorBrush(v.Spark) : new SolidColorBrush(Color.FromArgb(40, 255, 255, 255));
-            v.Tile.BorderThickness = new Thickness(on ? 2 : 1.5);
-            v.Badge.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            el.BeginAnimation(p, null);
+            el.SetValue(p, v);
+            return;
         }
+        el.BeginAnimation(p, new DoubleAnimation(v, TimeSpan.FromMilliseconds(ms)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+    }
+
+    private static void ToColor<T>(T el, DependencyProperty p, Color v, int ms) where T : DependencyObject, IAnimatable
+    {
+        if (ms <= 0 || !SystemParameters.ClientAreaAnimation)
+        {
+            el.BeginAnimation(p, null);
+            el.SetValue(p, v);
+            return;
+        }
+        el.BeginAnimation(p, new ColorAnimation(v, TimeSpan.FromMilliseconds(ms)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
     }
 
     private static void Rise(UIElement el, int delayMs)
@@ -159,7 +447,7 @@ public partial class ThemesView : UserControl
         el.Opacity = 0;
         el.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(380)) { BeginTime = begin });
         var move = new DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(460)) { BeginTime = begin, EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut } };
-        move.Completed += (_, _) => el.RenderTransform = keep;   // 動畫結束還給卡片原本的縮放效果
+        move.Completed += (_, _) => el.RenderTransform = keep;   // 動畫結束還給卡片原本的上浮效果
         shift.BeginAnimation(TranslateTransform.YProperty, move);
     }
 }
