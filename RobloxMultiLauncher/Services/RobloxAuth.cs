@@ -83,8 +83,10 @@ public static class RobloxAuth
     public static async Task<RobloxUser> GetUserAsync(string cookie)
     {
         using var res = await Http.SendAsync(Build(HttpMethod.Get, "https://users.roblox.com/v1/users/authenticated", cookie));
-        if ((int)res.StatusCode == 429) throw new Exception("Roblox 暫時限流,請稍後再試");
-        if (!res.IsSuccessStatusCode) throw new Exception("Cookie 無效或已過期");
+        int code = (int)res.StatusCode;
+        if (code == 429) throw new Exception("Roblox 暫時限流,請稍後再試");
+        if (code == 401 || code == 403) throw new Exception("Cookie 無效或已過期");
+        if (!res.IsSuccessStatusCode) throw new Exception($"Roblox 伺服器暫時異常(HTTP {code}),請稍後再試");
         using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
         var r = doc.RootElement;
         return new RobloxUser(
