@@ -41,6 +41,7 @@ internal static class LocData
         ("開場動畫跟隨主題", "Intro follows theme"),
         ("開啟後,每套主題會搭配自己的開場動畫,下次開啟軟體時生效。", "When on, each theme plays its own intro. Takes effect next launch."),
         ("全部主題", "All themes"),
+        ("主題展示櫃", "Theme cabinet"),
         ("前往 主題商店", "Go to Theme store"),
         ("使用中", "In use"),
         ("套用", "Apply"),

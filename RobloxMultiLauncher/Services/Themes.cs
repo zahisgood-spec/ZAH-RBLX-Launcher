@@ -80,7 +80,87 @@ public static class Themes
             "#2A5B4BD6", "#20B05AD0", "#1C3A56B8", "#E6E0FF", "#9D8CFF",
             "#6B4FC2", "#8A52C9", "#5A5FC9", "#7A4DB8", "#6558BF",
         }),
+
+        // ───── 新增主題 ─────
+        new("sunset", "夕陽", "Sunset", "橘紅沉入紫夜,一天最後的光。", "Orange fading into violet, the last light of day.", "converge", new[]
+        {
+            "#0A0509", "#12080D", "#2B1620", "#43232F", "#190C12", "#FFF1EA", "#D8B9B4", "#FFD6C2", "#E63A1D2B", "#D9241019",
+            "#2AFF6A3D", "#26D6407A", "#1E6A3CC0", "#FFE2D0", "#FF7A59",
+            "#B8431F", "#C23A5A", "#8E3A9E", "#D1602A", "#A8325F",
+        }),
+        new("midnight", "午夜藍", "Midnight Blue", "深藍到近乎黑,安靜、專注。", "Deep navy, nearly black. Quiet and focused.", "warp", new[]
+        {
+            "#02040A", "#060A14", "#101A2E", "#1A2A47", "#080F1D", "#EDF3FF", "#A6B4D0", "#CFDCFF", "#E6172540", "#D90C1528",
+            "#2A2F5FD0", "#1E3A7BE0", "#1C4B3FB5", "#DCE6FF", "#6E9BFF",
+            "#2A4FA8", "#3566C9", "#243E8A", "#2F5BB8", "#38489E",
+        }),
+        new("rosegold", "玫瑰金", "Rose Gold", "粉金色的柔光,優雅又溫暖。", "A soft pink-gold glow, elegant and warm.", "classic", new[]
+        {
+            "#0B0706", "#130C0B", "#2D1D1B", "#44302C", "#1A1110", "#FFF3EE", "#D9BFB6", "#F7D9CC", "#E63B2724", "#D9261815",
+            "#2AE0A08A", "#22D98A9E", "#1CB07A5A", "#FBE3D8", "#EBA78F",
+            "#B5705E", "#C47F78", "#A8695A", "#BD7A6B", "#9E6256",
+        }),
+        new("mono", "黑白極簡", "Monochrome", "純粹的黑白灰,沒有多餘的顏色。", "Pure black, white and gray. Nothing extra.", "glitch", new[]
+        {
+            "#050505", "#0C0C0C", "#232323", "#363636", "#121212", "#F4F4F4", "#B0B0B0", "#E8E8E8", "#E6303030", "#D91C1C1C",
+            "#1EFFFFFF", "#14BBBBBB", "#10888888", "#F0F0F0", "#D8D8D8",
+            "#6E6E6E", "#808080", "#5C5C5C", "#757575", "#696969",
+        }),
+        new("forest", "森林", "Forest", "深綠與青苔,像雨後的樹林。", "Deep green and moss, like woods after rain.", "warp", new[]
+        {
+            "#030804", "#07110A", "#13251A", "#1E3827", "#0A1810", "#EEF8EE", "#A9C4AE", "#D3EBC8", "#E61B3524", "#D90F2016",
+            "#2A3F9A4A", "#2092B84A", "#1C1F7A5A", "#E4F5D8", "#8FD06A",
+            "#2E7D3C", "#4C8A2E", "#1F6E50", "#3A7A38", "#5A7F2A",
+        }),
+        new("wine", "紅酒", "Burgundy", "濃郁的酒紅,深沉而有質感。", "Rich burgundy, deep and textured.", "classic", new[]
+        {
+            "#0A0305", "#12060A", "#2C121B", "#43202B", "#190A10", "#FFEFF2", "#D4B3BC", "#F5CAD3", "#E63A1522", "#D9250C16",
+            "#2AB01E3C", "#20D0486A", "#1C7A1E50", "#FBDCE3", "#E8587A",
+            "#9E1F3F", "#B02A4E", "#8A1B3B", "#A62447", "#7E1A38",
+        }),
+        new("mint", "薄荷", "Mint", "清爽的薄荷綠與冰藍,乾淨好心情。", "Fresh mint and ice blue, clean and bright.", "rain", new[]
+        {
+            "#020808", "#061110", "#0F2624", "#193A37", "#091817", "#EBFFFB", "#A4CFC8", "#C5FFF0", "#E6163432", "#D90C201F",
+            "#2A3DE0C0", "#2060D0F0", "#1C2FA89A", "#DDFFF6", "#6EF0CF",
+            "#168F7C", "#1F9A94", "#12806E", "#1B8C88", "#2A8A7A",
+        }),
+        new("mocha", "摩卡", "Mocha", "咖啡與奶泡的暖棕色,像深夜的咖啡館。", "Coffee and cream browns, like a late-night café.", "classic", new[]
+        {
+            "#0A0705", "#120D09", "#2A1E16", "#41302A", "#18100B", "#FBF1E6", "#CDB8A4", "#EDD5BA", "#E6372A20", "#D9231913",
+            "#2AB07A44", "#20D9A066", "#1C7A4A2A", "#F3E2CC", "#D9A066",
+            "#8F5A32", "#A06A3E", "#7E5030", "#966238", "#73482C",
+        }),
     };
+
+    // ───── 分類與標籤 ─────
+    /// <summary>展示櫃上方的分類(順序就是顯示順序)。「全部」與「新品」由介面另外處理。</summary>
+    public static readonly string[] Categories = { "暖色", "冷色", "霓虹", "自然", "極簡" };
+
+    private static readonly Dictionary<string, string[]> TagMap = new()
+    {
+        ["gold"] = new[] { "暖色", "極簡" },
+        ["cyber"] = new[] { "霓虹" },
+        ["ocean"] = new[] { "冷色", "自然" },
+        ["sakura"] = new[] { "暖色", "自然" },
+        ["terminal"] = new[] { "霓虹" },
+        ["lava"] = new[] { "暖色" },
+        ["aurora"] = new[] { "冷色", "自然" },
+        ["twilight"] = new[] { "冷色", "霓虹" },
+        ["sunset"] = new[] { "暖色" },
+        ["midnight"] = new[] { "冷色", "極簡" },
+        ["rosegold"] = new[] { "暖色" },
+        ["mono"] = new[] { "極簡" },
+        ["forest"] = new[] { "自然" },
+        ["wine"] = new[] { "暖色" },
+        ["mint"] = new[] { "冷色", "自然" },
+        ["mocha"] = new[] { "暖色" },
+    };
+
+    /// <summary>標上「新品」的主題。以後再加新主題,把 id 放進來就會自動顯示。</summary>
+    private static readonly HashSet<string> Fresh = new() { "sunset", "midnight", "rosegold", "mono", "forest", "wine", "mint", "mocha" };
+
+    public static string[] TagsOf(string id) => TagMap.TryGetValue(id, out var t) ? t : Array.Empty<string>();
+    public static bool IsNew(string id) => Fresh.Contains(id);
 
     public static ThemeDef Get(string? id) => All.FirstOrDefault(t => t.Id == id) ?? All[0];
     public static ThemeDef Current => Get(UiSettings.Current.Theme);

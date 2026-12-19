@@ -16,6 +16,7 @@ public sealed class Starfield : FrameworkElement
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(33) };
     private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
     private readonly Random _rng = new();
+    private readonly ThemeFx _fx = new();               // 每套主題專屬的背景動態
     private Vector _look;                              // 平滑後的滑鼠偏移 (-0.5 ~ 0.5)
     private double _warp, _meteorBorn = -1, _nextMeteor = 3;
     private Point _meteorFrom;
@@ -133,6 +134,8 @@ public sealed class Starfield : FrameworkElement
             var c = new Point(w * Clouds[i].X + Math.Sin(t * .05 + i * 2) * 40 - _look.X * 30, h * Clouds[i].Y + Math.Cos(t * .04 + i) * 30 - _look.Y * 20);
             dc.DrawEllipse(Clouds[i].Fill, null, c, big * .55, big * .4);
         }
+
+        _fx.Render(dc, w, h, t, _warp, VisualTreeHelper.GetDpi(this).PixelsPerDip, _look, mouse);   // 主題專屬動態(在星點後方)
 
         var pts = new Point[_stars.Length];
         for (int i = 0; i < _stars.Length; i++)

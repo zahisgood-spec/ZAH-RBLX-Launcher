@@ -165,11 +165,13 @@
                     </Border>
 
                     <StackPanel Orientation="Horizontal" Margin="2,8,0,12">
-                        <TextBlock Text="全部主題" Style="{StaticResource CardTitle}" VerticalAlignment="Center"/>
+                        <TextBlock Text="主題展示櫃" Style="{StaticResource CardTitle}" VerticalAlignment="Center"/>
                         <Border Margin="10,0,0,0" Padding="8,1" CornerRadius="9" Background="#14FFFFFF" VerticalAlignment="Center">
                             <TextBlock x:Name="CountTxt" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextDim}"/>
                         </Border>
                     </StackPanel>
+                    <WrapPanel x:Name="FilterBar" Margin="0,0,0,6"/>
+
                     <!-- 玻璃展示櫃:頂部燈條打光,每張主題卡放在自己的層板上 -->
                     <Border x:Name="Cabinet" CornerRadius="26" Padding="18,24,18,4" Margin="0,0,0,8"
                             BorderBrush="{StaticResource CardEdge}" BorderThickness="1.2" Background="{StaticResource CardGrad}">

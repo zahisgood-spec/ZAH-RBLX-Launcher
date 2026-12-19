@@ -40,6 +40,9 @@ public partial class ThemesView : UserControl
     private readonly Dictionary<string, TileRef> _tiles = new();
     private readonly Grid _heroHost = new();
     private readonly DropShadowEffect _heroGlow = new() { BlurRadius = 46, ShadowDepth = 0, Opacity = .3, Color = Colors.Transparent };
+    private const string FAll = "", FNew = "新品";   // 篩選鍵:空字串 = 全部
+    private readonly List<(string Key, Border Chip, TextBlock Label)> _chips = new();
+    private string _filter = FAll;
     private string? _heroId;
     private ThemeDef? _hot;   // 滑鼠(或鍵盤)正停在哪張卡上:大預覽先顯示它
     private bool _loading;
@@ -201,15 +204,101 @@ public partial class ThemesView : UserControl
     {
         ThemeGrid.Children.Clear();
         _tiles.Clear();
+        foreach (var t in Themes.All) _tiles[t.Id] = MakeTile(t);
+        BuildChips();
+        ApplyFilter(false);
+        Mark(false);
+    }
+
+    // ---------- 分類篩選 ----------
+    private static bool Matches(ThemeDef t, string key) =>
+        key == FAll || (key == FNew ? Themes.IsNew(t.Id) : Themes.TagsOf(t.Id).Contains(key));
+
+    private static string TagName(string zh) => !Loc.IsEn ? zh : zh switch
+    {
+        "暖色" => "Warm", "冷色" => "Cool", "霓虹" => "Neon", "自然" => "Nature", "極簡" => "Minimal", "新品" => "New", _ => zh,
+    };
+
+    /// <summary>展示櫃上方的分類:全部、各分類、新品,每個後面標出有幾套。</summary>
+    private void BuildChips()
+    {
+        FilterBar.Children.Clear();
+        _chips.Clear();
+        var keys = new List<string> { FAll };
+        keys.AddRange(Themes.Categories);
+        keys.Add(FNew);
+        foreach (var key in keys)
+        {
+            int n = Themes.All.Count(t => Matches(t, key));
+            var label = new TextBlock { Text = key == FAll ? Loc.T("全部") : TagName(key), FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            var count = new TextBlock
+            {
+                Text = n.ToString(), FontSize = 10.5, Margin = new Thickness(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+                Foreground = (Brush)FindResource("TextDim"),
+            };
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            row.Children.Add(label); row.Children.Add(count);
+            var chip = new Border
+            {
+                CornerRadius = new CornerRadius(15), Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 8),
+                BorderThickness = new Thickness(1), Cursor = Cursors.Hand, Child = row, Focusable = true,
+            };
+            AutomationProperties.SetName(chip, label.Text);
+            string k = key;
+            chip.MouseEnter += (_, _) => { if (_filter != k) chip.Background = Br(Al(Colors.White, 0x22)); };
+            chip.MouseLeave += (_, _) => StyleChips();
+            chip.MouseLeftButtonUp += (_, _) => SetFilter(k);
+            chip.KeyDown += (_, e) =>
+            {
+                if (e.Key is not (Key.Enter or Key.Space)) return;
+                SetFilter(k); e.Handled = true;
+            };
+            FilterBar.Children.Add(chip);
+            _chips.Add((key, chip, label));
+        }
+        StyleChips();
+    }
+
+    private void StyleChips()
+    {
+        foreach (var (key, chip, label) in _chips)
+        {
+            bool on = key == _filter;
+            chip.Background = on ? (Brush)FindResource("AccentSoft") : Br(Al(Colors.White, 0x12));
+            chip.BorderBrush = on ? (Brush)FindResource("Accent") : (Brush)FindResource("Line");
+            label.Foreground = (Brush)FindResource(on ? "TextMain" : "TextDim");
+        }
+    }
+
+    private void SetFilter(string key)
+    {
+        if (_filter == key) return;
+        _filter = key;
+        AudioService.Play("select");
+        StyleChips();
+        ApplyFilter(true);
+    }
+
+    /// <summary>只把符合分類的卡片放進展示櫃;換分類時卡片依序浮上來。</summary>
+    private void ApplyFilter(bool animate)
+    {
+        // 被拿掉的卡片可能還停在「滑過」狀態,先全部歸位
+        foreach (var r in _tiles.Values) { r.Hover = false; r.Focus = false; Restyle(r, false); }
+        _hot = null;
+
+        ThemeGrid.Children.Clear();
+        int shown = 0;
         foreach (var t in Themes.All)
         {
-            var r = MakeTile(t);
-            _tiles[t.Id] = r;
+            if (!Matches(t, _filter)) continue;
+            var r = _tiles[t.Id];
             ThemeGrid.Children.Add(r.Root);
+            if (animate) Rise(r.Root, shown * 40);
+            shown++;
         }
-        CountTxt.Text = Themes.All.Length.ToString();
+        CountTxt.Text = shown == Themes.All.Length ? shown.ToString() : $"{shown} / {Themes.All.Length}";
         Relayout(ThemeGrid.ActualWidth);
-        Mark(false);
+        if (_heroId != null) Sync();
     }
 
     /// <summary>依可用寬度決定一排放幾張,卡片寬度均分,右邊不會留一條空白。</summary>
@@ -426,9 +515,26 @@ public partial class ThemesView : UserControl
         };
         var pv = new Grid();
         pv.Children.Add(preview); pv.Children.Add(glint);
+        if (Themes.IsNew(t.Id))
+            pv.Children.Add(new Border
+            {
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8),
+                CornerRadius = new CornerRadius(8), Padding = new Thickness(7, 1, 7, 1), Background = Br(sp), IsHitTestVisible = false,
+                Child = new TextBlock { Text = TagName(FNew), FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Br(c[K.Bg]) },
+            });
         pv.SizeChanged += (_, e) => pv.Clip = new RectangleGeometry(new Rect(0, 0, e.NewSize.Width, e.NewSize.Height), 10, 10);
-        Grid.SetRow(head, 1); Grid.SetRow(desc, 2); Grid.SetRow(foot, 3);
-        body.Children.Add(pv); body.Children.Add(head); body.Children.Add(desc); body.Children.Add(foot);
+        var pills = new WrapPanel { Margin = new Thickness(2, 8, 2, 0) };
+        foreach (var tag in Themes.TagsOf(t.Id))
+            pills.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(8), Padding = new Thickness(7, 1, 7, 1), Margin = new Thickness(0, 0, 5, 4),
+                Background = Br(Al(c[K.TextDim], 0x1E)),
+                Child = new TextBlock { Text = TagName(tag), FontSize = 10, Foreground = Br(c[K.TextDim]) },
+            });
+        var info = new StackPanel();
+        info.Children.Add(desc); info.Children.Add(pills);
+        Grid.SetRow(head, 1); Grid.SetRow(info, 2); Grid.SetRow(foot, 3);
+        body.Children.Add(pv); body.Children.Add(head); body.Children.Add(info); body.Children.Add(foot);
 
         var lift = new TranslateTransform();
         var glow = new DropShadowEffect { Color = sp, BlurRadius = 30, ShadowDepth = 0, Opacity = 0 };
