@@ -1,4 +1,4 @@
-﻿namespace RobloxMultiLauncher.Services;
+namespace RobloxMultiLauncher.Services;
 
 /// <summary>中文 → 英文的翻譯表(由 Loc 使用)。含 {0}、{1} 的是句型,會自動帶入變數。</summary>
 internal static class LocData
@@ -43,6 +43,7 @@ internal static class LocData
         ("全部主題", "All themes"),
         ("前往 主題商店", "Go to Theme store"),
         ("使用中", "In use"),
+        ("套用", "Apply"),
         ("跟隨主題", "Match theme"),
         ("下一個主題", "Next theme"),
         ("主題:{0}", "Theme: {0}"),
