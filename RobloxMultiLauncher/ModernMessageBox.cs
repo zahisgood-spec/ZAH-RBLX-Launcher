@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
@@ -16,6 +16,10 @@ public static class MessageBox
     public static MessageBoxResult Show(string message, string caption, MessageBoxButton buttons, MessageBoxImage image, string? yesText = null, string? noText = null)
     {
         var owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
+        // 軟體在背景(例如剛進遊戲、Roblox 搶走焦點)時沒有作用中的視窗:改掛在看得到的主視窗上,
+        // 否則對話框會沒有 Owner、被置頂的主視窗蓋住,而主視窗又被它鎖住,看起來像當機
+        if (owner == null && Application.Current?.MainWindow is { IsVisible: true, WindowState: not WindowState.Minimized } main)
+            owner = main;
         var dialog = new Window
         {
             Title = caption,
@@ -25,7 +29,8 @@ public static class MessageBox
             WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
             Owner = owner,
             ResizeMode = ResizeMode.NoResize,
-            ShowInTaskbar = false,
+            ShowInTaskbar = owner is null,   // 沒有 Owner 時要有工作列按鈕,使用者才找得到
+            Topmost = owner?.Topmost ?? true,
             WindowStyle = WindowStyle.None,
             AllowsTransparency = true,
             Background = Brushes.Transparent,
