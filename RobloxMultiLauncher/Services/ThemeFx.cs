@@ -41,6 +41,7 @@ internal sealed class ThemeFx
     private Color Bg => V[K.Bg];
 
     // ---- 小工具 ----
+    private static double Dist(double dx, double dy) => Math.Sqrt(dx * dx + dy * dy);
     private double R() => _r.NextDouble();
     private double R(double a, double b) => a + (b - a) * _r.NextDouble();
     private static int Key(Color c) => c.R << 16 | c.G << 8 | c.B;
@@ -178,7 +179,7 @@ internal sealed class ThemeFx
         if (m.X >= 0 && m.Y >= 0 && m.X <= W && m.Y <= H)
         {
             Dot(m.X, m.Y, 80, Glow(Spark, 34));
-            if (Math.Hypot(m.X - _lm.X, m.Y - _lm.Y) > 7 && _tr.Count < 60)
+            if (Dist(m.X - _lm.X, m.Y - _lm.Y) > 7 && _tr.Count < 60)
             {
                 _lm = m; _tr.Add(new Spk { X = m.X, Y = m.Y, Vx = R(-30, 30), Vy = R(-30, 30) + 20 });
             }
@@ -473,7 +474,7 @@ internal sealed class ThemeFx
         for (int i = 0; i < _ps.Count; i++)   // 亮起來的星之間浮現星座連線
             for (int j = i + 1; j < _ps.Count; j++)
             {
-                P a = _ps[i], b = _ps[j]; double d = Math.Hypot(a.X - b.X, a.Y - b.Y);
+                P a = _ps[i], b = _ps[j]; double d = Dist(a.X - b.X, a.Y - b.Y);
                 if (d > 230) continue;
                 double ia = Math.Sin(Math.PI * Math.Clamp(a.Age / a.Life, 0, 1)), ib = Math.Sin(Math.PI * Math.Clamp(b.Age / b.Life, 0, 1));
                 _dc.DrawLine(Pn(Star, 70 * (1 - d / 230) * ia * ib, 1), new Point(a.X, a.Y), new Point(b.X, b.Y));
