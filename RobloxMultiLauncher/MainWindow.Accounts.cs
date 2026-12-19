@@ -83,7 +83,7 @@ public partial class MainWindow
             ("設定分組…", "group tag label", () => SetGroup(acc)),
             ("複製使用者名稱", "copy username", () => CopyText(acc.Name, "已複製使用者名稱")),
             ("複製 UserId", "copy id", () => CopyText(acc.Data.UserId.ToString(), "已複製 UserId")),
-            ("重新登入(更新 Cookie)", "relogin cookie refresh", () => AddAccount_Click(this, new RoutedEventArgs())),
+            ("重新登入(更新 Cookie)", "relogin cookie refresh", () => AddAccount(acc)),
         };
         if (acc.GroupName.Length > 0)
             list.Add(("清除分組", "ungroup remove group", () => ApplyGroup(acc, "")));
