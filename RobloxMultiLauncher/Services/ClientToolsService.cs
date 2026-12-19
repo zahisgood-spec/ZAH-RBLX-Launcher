@@ -86,6 +86,8 @@ public static class ClientToolsService
     {
         if (Count() > 0) return new(true, 0, 0);
         if (!Directory.Exists(root)) return new(false, 0, 0);
+        // 根目錄本身如果是連結(junction / symlink),不要跟進去刪別處的檔案
+        if (new DirectoryInfo(root).Attributes.HasFlag(FileAttributes.ReparsePoint)) return new(false, 0, 0);
 
         int files = 0;
         long bytes = 0;
