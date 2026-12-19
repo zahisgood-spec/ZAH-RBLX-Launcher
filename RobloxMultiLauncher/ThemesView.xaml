@@ -17,7 +17,7 @@
             <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="18"/>
-            <Setter Property="Padding" Value="20,16,20,16"/>
+            <Setter Property="Padding" Value="18,14,20,14"/>
             <Setter Property="Margin" Value="0,0,0,14"/>
         </Style>
         <Style x:Key="CardTitle" TargetType="TextBlock">
@@ -59,32 +59,66 @@
 
             <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
                 <StackPanel>
-                    <!-- 目前使用的主題 -->
-                    <Border x:Name="Hero" CornerRadius="22" Padding="26,22" Margin="0,0,0,14" Background="{StaticResource AccentGrad}"
-                            BorderBrush="#33FFFFFF" BorderThickness="1">
-                        <StackPanel>
-                            <TextBlock Text="目前使用" FontSize="11.5" FontWeight="SemiBold" Foreground="#CCFFFFFF"/>
-                            <TextBlock x:Name="CurName" FontSize="30" FontWeight="Bold" Foreground="White" Margin="0,2,0,0"/>
-                            <TextBlock x:Name="CurDesc" FontSize="13" Foreground="#E6FFFFFF" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                            <StackPanel x:Name="CurDots" Orientation="Horizontal" Margin="0,14,0,0"/>
-                            <TextBlock x:Name="CurIntro" FontSize="12" Foreground="#CCFFFFFF" Margin="0,12,0,0"/>
-                        </StackPanel>
+                    <!-- 目前使用的主題:左邊資訊,右邊是這套主題的即時預覽 -->
+                    <Border x:Name="Hero" CornerRadius="24" Padding="30,26" Margin="0,0,0,14"
+                            Background="{StaticResource CardGrad}" BorderBrush="{StaticResource CardEdge}" BorderThickness="1.2">
+                        <Grid>
+                            <Ellipse Width="460" Height="280" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                     Fill="{StaticResource GlowA}" IsHitTestVisible="False"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="7" Height="7" Fill="{StaticResource Accent}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="目前使用" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextDim}" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="CurName" FontSize="38" FontWeight="Bold" Foreground="{StaticResource TextMain}" Margin="0,8,0,0"/>
+                                    <TextBlock x:Name="CurDesc" FontSize="13.5" Foreground="{StaticResource TextDim}" Margin="0,6,0,0"
+                                               TextWrapping="Wrap" MaxWidth="400" HorizontalAlignment="Left"/>
+                                    <StackPanel x:Name="CurDots" Orientation="Horizontal" Margin="0,20,0,0"/>
+                                    <Border HorizontalAlignment="Left" Margin="0,18,0,0" Padding="12,5" CornerRadius="13"
+                                            Background="#12FFFFFF" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                                        <TextBlock x:Name="CurIntro" FontSize="11.5" Foreground="{StaticResource TextDim}"/>
+                                    </Border>
+                                </StackPanel>
+
+                                <Border x:Name="HeroPreview" Grid.Column="1" Width="400" Margin="32,0,0,0" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Grid>
                     </Border>
 
                     <!-- 開場動畫跟隨主題 -->
                     <Border Style="{StaticResource SetCard}">
                         <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,16,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="12" Margin="0,0,14,0" VerticalAlignment="Center"
+                                    Background="{StaticResource AccentSoft}">
+                                <TextBlock Style="{StaticResource Ico}" Text="&#xE768;" FontSize="14" Foreground="{StaticResource Accent}"
+                                           HorizontalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="0,0,16,0" VerticalAlignment="Center">
                                 <TextBlock Text="開場動畫跟隨主題" Style="{StaticResource RowTitle}"/>
                                 <TextBlock Text="開啟後,每套主題會搭配自己的開場動畫,下次開啟軟體時生效。" Style="{StaticResource RowDesc}"/>
                             </StackPanel>
-                            <ToggleButton x:Name="IntroFollowSw" Grid.Column="1" Style="{StaticResource SwitchStyle}" VerticalAlignment="Center" Click="IntroFollow_Click"/>
+                            <ToggleButton x:Name="IntroFollowSw" Grid.Column="2" Style="{StaticResource SwitchStyle}" VerticalAlignment="Center" Click="IntroFollow_Click"/>
                         </Grid>
                     </Border>
 
-                    <TextBlock Text="全部主題" Style="{StaticResource CardTitle}" Margin="2,6,0,12"/>
-                    <WrapPanel x:Name="ThemeGrid"/>
+                    <StackPanel Orientation="Horizontal" Margin="2,8,0,12">
+                        <TextBlock Text="全部主題" Style="{StaticResource CardTitle}" VerticalAlignment="Center"/>
+                        <Border Margin="10,0,0,0" Padding="8,1" CornerRadius="9" Background="#14FFFFFF" VerticalAlignment="Center">
+                            <TextBlock x:Name="CountTxt" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextDim}"/>
+                        </Border>
+                    </StackPanel>
+                    <UniformGrid x:Name="ThemeGrid" Columns="3" Margin="-7,0,-7,0"/>
                 </StackPanel>
             </ScrollViewer>
         </Grid>
