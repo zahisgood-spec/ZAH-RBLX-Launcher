@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using System.Windows;
@@ -69,6 +69,10 @@ public partial class MainWindow : Window
         Loaded += (_, _) =>
         {
             Loc.Sweep(this);
+            if (AccountStore.LoadFailed)
+                Dispatcher.BeginInvoke(new Action(() => MessageBox.Show(
+                    "帳號資料檔暫時讀不到(可能被防毒或雲端備份軟體鎖住),帳號清單因此是空的。\n為了不蓋掉原本的資料,這次執行期間不會儲存帳號變更。\n請關閉其他可能鎖住檔案的程式後,重新開啟本軟體。",
+                    "帳號資料讀取失敗", MessageBoxButton.OK, MessageBoxImage.Warning)));
             if (introOn) BuildIntroFx();
             _ = ShowAudioHintAsync(introOn ? 4000 : 900);
             ToolsPage.Attach(this);
@@ -638,7 +642,10 @@ public partial class MainWindow : Window
         }
     }
 
-    private void AddAccount_Click(object sender, RoutedEventArgs e)
+    private void AddAccount_Click(object sender, RoutedEventArgs e) => AddAccount(null);
+
+    /// <summary>target 不是 null = 從右鍵選單「重新登入」進來:登入的必須是同一個帳號。</summary>
+    private void AddAccount(AccountVm? target)
     {
         AccountData? result = null;
         var login = new LoginWindow { Owner = this, Topmost = Topmost };
@@ -651,11 +658,22 @@ public partial class MainWindow : Window
         }
         if (result == null) return;
 
+        if (target != null)
+        {
+            bool same = target.Data.UserId != 0
+                ? result.UserId == target.Data.UserId
+                : string.Equals(result.Name, target.Data.Name, StringComparison.OrdinalIgnoreCase);
+            if (!same && MessageBox.Show(
+                    $"你登入的是「{result.Name}」,不是「{target.Title}」。\n要把「{result.Name}」新增 / 更新到清單嗎?\n(「{target.Title}」的登入資訊不會被更新)",
+                    "不是同一個帳號", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        }
+
         var existing = _accounts.FirstOrDefault(a =>
             (result.UserId != 0 && a.Data.UserId == result.UserId) || a.Data.Name == result.Name);
         if (existing != null)
         {
             existing.Data.Cookie = result.Cookie; // 同一個帳號:更新 Cookie
+            existing.Data.Name = result.Name;
             existing.Data.UserId = result.UserId;
             existing.Data.DisplayName = result.DisplayName;
             existing.RefreshProfile();
@@ -699,7 +717,10 @@ public partial class MainWindow : Window
     }
 
     private readonly HashSet<string> _favAsked = new();
-    private readonly HashSet<string> _nameLookupDone = new();
+    // 查過但沒結果的 Place ID:60 秒內不重查,之後允許再試(可能只是剛好斷網)
+    private readonly Dictionary<string, DateTime> _nameLookupDone = new();
+    private bool LookupRecentlyDone(string id) =>
+        _nameLookupDone.TryGetValue(id, out var t) && DateTime.UtcNow - t < TimeSpan.FromSeconds(60);
 
     private bool IsFavorite(string placeId) => _games.Any(g => g.PlaceId == placeId);
 
@@ -732,7 +753,12 @@ public partial class MainWindow : Window
         {
             // 查不到名稱就存空字串:之後 API 查得到時,探索頁的卡片才會自動補上真正的名稱
             _games.Add(new GameEntry { Name = known ?? "", PlaceId = placeId });
-            GameStore.Save(_games);
+            if (!GameStore.Save(_games))
+            {
+                _games.RemoveAll(g => g.PlaceId == placeId);
+                ShowToast("無法儲存收藏(磁碟已滿或檔案被其他程式鎖住)", "warn");
+                return;
+            }
         }
         UpdateGameName();
         ShowToast($"已收藏「{name}」", "ok");
@@ -771,7 +797,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (_nameLookupDone.Contains(id))
+        if (LookupRecentlyDone(id))
         {
             GameNameText.Text = "(查不到遊戲名稱,可能不是公開遊戲)";
             FavAddBtn.Visibility = Visibility.Visible;
@@ -799,7 +825,7 @@ public partial class MainWindow : Window
                 _lookupTimer.Stop();
                 string pending = _pendingLookupId;
                 if (PlaceIdBox.Text.Trim() != pending) return;   // 使用者又改了,等下一輪
-                if (_nameLookupDone.Contains(pending) || KnownGameName(pending) != null) return;
+                if (LookupRecentlyDone(pending) || KnownGameName(pending) != null) return;
                 if (!_lookupInFlight.Add(pending)) return;       // 同一個 ID 已經在查了
                 _ = LookupNameAsync(pending);
             };
@@ -812,7 +838,7 @@ public partial class MainWindow : Window
     {
         try { await EnsureGameNameAsync(id); }
         finally { _lookupInFlight.Remove(id); }
-        _nameLookupDone.Add(id);
+        _nameLookupDone[id] = DateTime.UtcNow;
         if (PlaceIdBox.Text.Trim() == id) UpdateGameName(); // 使用者沒有在查詢期間改掉 ID 才更新
     }
 
@@ -850,8 +876,11 @@ public partial class MainWindow : Window
             ShowToast("目前正在批次啟動中,請稍後再試", "warn");
             return;
         }
-        var target = await BuildTargetAsync();
-        if (target == null) return;
+        // 先鎖住再等待:解析分享連結可能要好幾秒,期間不能讓第二條佇列溜進來(跟「全部啟動」的做法一致)
+        _launchAllRunning = true; UpdateLaunchAllText();
+        JoinTarget? target = null;
+        try { target = await BuildTargetAsync(); } catch { }
+        if (target == null) { _launchAllRunning = false; _cancelLaunch = false; UpdateLaunchAllText(); return; }
         AudioService.Play("launch");
         await LaunchQueueAsync(dlg.SelectedAccounts, target);
     }
