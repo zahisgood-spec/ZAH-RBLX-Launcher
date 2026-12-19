@@ -50,8 +50,15 @@ public class AccountVm : INotifyPropertyChanged
     public string Initial => Title.Length > 0
         ? new System.Globalization.StringInfo(Title).SubstringByTextElements(0, 1).ToUpperInvariant()
         : "?";
-    public Brush AvatarBrush =>
-        new SolidColorBrush((Color)ColorConverter.ConvertFromString(Palette[Name.Sum(c => c) % Palette.Length]));
+    private Brush? _avatarBrush;
+    public Brush AvatarBrush => _avatarBrush ??= MakeAvatarBrush();
+
+    private Brush MakeAvatarBrush()
+    {
+        var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Palette[Name.Sum(c => c) % Palette.Length]));
+        b.Freeze();
+        return b;
+    }
 
     private ImageSource? _avatar;
     public ImageSource? Avatar => _avatar;
@@ -76,6 +83,7 @@ public class AccountVm : INotifyPropertyChanged
     /// <summary>名稱、顯示名稱更新後,通知畫面全部重讀。</summary>
     public void RefreshProfile()
     {
+        _avatarBrush = null;   // 名稱可能變了,頭像底色要重算
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
         // 即時排序依這幾個屬性排:明確通知一次,不要只靠「全部更新」
         foreach (var n in new[] { nameof(LastLaunchTicks), nameof(GroupName), nameof(Title) })
