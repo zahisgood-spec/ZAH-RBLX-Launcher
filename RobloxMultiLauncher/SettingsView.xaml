@@ -258,6 +258,22 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- ===== 更新日誌 ===== -->
+                    <Border Style="{StaticResource SetCard}">
+                        <StackPanel>
+                            <TextBlock Text="📜  更新日誌" Style="{StaticResource CardTitle}" Margin="0,0,0,6"/>
+                            <TextBlock Text="看看每個版本更新了什麼。更新後第一次開啟,也會自動告訴你這次的改動。" Style="{StaticResource RowDesc}" Margin="0,0,0,12"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Style="{StaticResource BtnPrimary}" FontSize="12.5" Padding="14,9" Click="Changelog_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Ico}" Text="&#xE81C;" FontSize="12" Margin="0,0,7,0"/>
+                                        <TextBlock Text="查看更新日誌"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
                     <!-- ===== 資料與紀錄 ===== -->
                     <Border Style="{StaticResource SetCard}">
                         <StackPanel>

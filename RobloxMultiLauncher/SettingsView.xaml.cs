@@ -200,6 +200,7 @@ public partial class SettingsView : UserControl
 
     // ---------- 歡迎導覽 ----------
     private void Welcome_Click(object sender, RoutedEventArgs e) => SettingChanged?.Invoke("welcome");
+    private void Changelog_Click(object sender, RoutedEventArgs e) => SettingChanged?.Invoke("changelog");
 
     // ---------- 資料 ----------
     private void OpenFolder_Click(object sender, RoutedEventArgs e)

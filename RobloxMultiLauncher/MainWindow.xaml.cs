@@ -58,6 +58,9 @@ public partial class MainWindow : Window
         InitAccountTools();
         InitConsole();
         VersionText.Text = "v" + AppConfig.VersionText;
+        VersionText.Cursor = System.Windows.Input.Cursors.Hand;   // 點版本號 = 開啟更新日誌
+        VersionText.ToolTip = "查看更新日誌";
+        VersionText.PreviewMouseLeftButtonDown += (_, e) => { e.Handled = true; ChangelogWindow.Open(this, false); };
         Topmost = UiSettings.Current.MainTopmost;
         UpdatePinUi();
         UpdateAudioUi();
@@ -86,6 +89,7 @@ public partial class MainWindow : Window
             _timer.Start();
             _ = LoadProfilesAsync();
             UpdateService.StartAuto();   // 背景檢查 GitHub 有沒有新版本
+            _ = ShowWhatsNewAsync(introOn ? 7000 : 2000);   // 更新後第一次開啟:告訴使用者這次改了什麼
         };
         Closed += (_, _) => { _timer.Stop(); ToolsPage.OnHidden(); LogPage.OnHidden(); _mutex.Dispose(); AudioService.Shutdown(); };
     }
@@ -133,7 +137,17 @@ public partial class MainWindow : Window
             case "arrange": UpdateAutoArrangeText(); break;
             case "language": UpdatePinUi(); UpdateAudioUi(); Refresh(); break;
             case "welcome": ReplayWelcome(); break;
+            case "changelog": ChangelogWindow.Open(this, false); break;
         }
+    }
+
+    /// <summary>更新後第一次開啟,等開場動畫播完再跳出「這次更新了什麼」。</summary>
+    private async Task ShowWhatsNewAsync(int delayMs)
+    {
+        if (Changelog.Unseen().Count == 0) return;
+        await Task.Delay(delayMs);
+        if (!IsVisible || WelcomeWindow.TourRequested) return;
+        ChangelogWindow.Open(this, true);
     }
 
     /// <summary>設定頁的「重新導覽歡迎介面」:再播一次歡迎畫面,選了「開始導覽」就在主畫面上走一遍功能導覽。</summary>

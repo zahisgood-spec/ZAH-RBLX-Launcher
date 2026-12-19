@@ -44,6 +44,9 @@ public sealed class UiSettings
     /// <summary>是否已顯示過歡迎畫面與教學(只有第一次使用才會出現)。</summary>
     public bool WelcomeShown { get; set; } = false;
 
+    /// <summary>更新日誌已經看到哪一版(用來判斷更新後要不要跳「這次更新了什麼」)。</summary>
+    public string ChangelogSeen { get; set; } = "";
+
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RobloxMultiLauncher", "ui.json");
 
@@ -67,6 +70,8 @@ public sealed class UiSettings
             s.MasterVolume = 1.0;
             s.SettingsVersion = 2;
         }
+        // 全新安裝:沒有「上一版」可比,不要跳更新內容(歡迎畫面會先出現)
+        if (!s.WelcomeShown && string.IsNullOrEmpty(s.ChangelogSeen)) s.ChangelogSeen = Changelog.Latest.Version;
         s.Normalize();
         return s;
     }
