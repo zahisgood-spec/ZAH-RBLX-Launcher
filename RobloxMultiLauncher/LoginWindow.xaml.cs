@@ -15,6 +15,8 @@ public partial class LoginWindow : Window
     private readonly string _dataDir = Path.Combine(Path.GetTempPath(), "RML_login_" + Guid.NewGuid().ToString("N"));
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private bool _checking;
+    private int _failures;                       // 取得帳號資料連續失敗的次數
+    private DateTime _nextTry = DateTime.MinValue;   // 失敗後的退避:這個時間之前不再重試
     private bool _closed;
 
     public LoginWindow()
@@ -66,7 +68,7 @@ public partial class LoginWindow : Window
 
     private async Task CheckAsync()
     {
-        if (_checking) return;
+        if (_checking || DateTime.UtcNow < _nextTry) return;
         _checking = true;
         try
         {
@@ -75,8 +77,28 @@ public partial class LoginWindow : Window
             if (c == null) return;
 
             Hint.Text = "登入成功,正在儲存…";
+            RobloxUser user;
+            try
+            {
+                string cookie0 = RobloxAuth.NormalizeCookie(c.Value);
+                user = await RobloxAuth.GetUserAsync(cookie0);
+            }
+            catch (Exception ex)
+            {
+                // 已經登入,但查帳號資料失敗(限流、斷網…):退避重試,不要每秒狂打 Roblox;連續失敗就停下來告訴使用者
+                _failures++;
+                if (_failures >= 5)
+                {
+                    _timer.Stop();
+                    Hint.Text = "登入成功,但無法取得帳號資料:" + ex.Message + "(請關閉視窗後再試一次)";
+                    return;
+                }
+                int wait = Math.Min(30, 4 * _failures * _failures);
+                _nextTry = DateTime.UtcNow.AddSeconds(wait);
+                Hint.Text = $"登入成功,取得帳號資料時出錯,{wait} 秒後重試…";
+                return;
+            }
             string cookie = RobloxAuth.NormalizeCookie(c.Value);
-            var user = await RobloxAuth.GetUserAsync(cookie);
             _timer.Stop();
             Result = new AccountData { Name = user.Name, DisplayName = user.DisplayName, UserId = user.Id, Cookie = AccountStore.Encrypt(cookie) };
             DialogResult = true;
