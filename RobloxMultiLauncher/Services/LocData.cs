@@ -44,6 +44,8 @@ internal static class LocData
         ("前往 主題商店", "Go to Theme store"),
         ("使用中", "In use"),
         ("套用", "Apply"),
+        ("預覽中", "Previewing"),
+        ("點一下卡片就會套用", "Click the card to apply"),
         ("跟隨主題", "Match theme"),
         ("下一個主題", "Next theme"),
         ("主題:{0}", "Theme: {0}"),

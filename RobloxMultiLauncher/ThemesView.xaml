@@ -59,34 +59,86 @@
 
             <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
                 <StackPanel>
-                    <!-- 目前使用的主題:左邊資訊,右邊是這套主題的即時預覽 -->
-                    <Border x:Name="Hero" CornerRadius="24" Padding="30,26" Margin="0,0,0,14"
-                            Background="{StaticResource CardGrad}" BorderBrush="{StaticResource CardEdge}" BorderThickness="1.2">
+                    <!-- 展示台:左邊是展品說明牌,右邊是聚光燈下的主題預覽,底下有展示台與倒影 -->
+                    <Border x:Name="Hero" CornerRadius="26" Padding="34,28,34,8" Margin="0,0,0,14"
+                            BorderBrush="{StaticResource CardEdge}" BorderThickness="1.2">
+                        <Border.Background>
+                            <RadialGradientBrush Center="0.74,0.12" GradientOrigin="0.74,0.05" RadiusX="0.9" RadiusY="1.15">
+                                <GradientStop Color="{rb:Flow a30}" Offset="0"/>
+                                <GradientStop Color="{rb:Th CardTop}" Offset="0.55"/>
+                                <GradientStop Color="{rb:Th CardBot}" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Border.Background>
                         <Grid>
-                            <Ellipse Width="460" Height="280" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                     Fill="{StaticResource GlowA}" IsHitTestVisible="False"/>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
 
-                                <StackPanel VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Ellipse Width="7" Height="7" Fill="{StaticResource Accent}" VerticalAlignment="Center"/>
-                                        <TextBlock Text="目前使用" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextDim}" Margin="8,0,0,0"/>
-                                    </StackPanel>
-                                    <TextBlock x:Name="CurName" FontSize="38" FontWeight="Bold" Foreground="{StaticResource TextMain}" Margin="0,8,0,0"/>
-                                    <TextBlock x:Name="CurDesc" FontSize="13.5" Foreground="{StaticResource TextDim}" Margin="0,6,0,0"
-                                               TextWrapping="Wrap" MaxWidth="400" HorizontalAlignment="Left"/>
-                                    <StackPanel x:Name="CurDots" Orientation="Horizontal" Margin="0,20,0,0"/>
-                                    <Border HorizontalAlignment="Left" Margin="0,18,0,0" Padding="12,5" CornerRadius="13"
-                                            Background="#12FFFFFF" BorderBrush="{StaticResource Line}" BorderThickness="1">
-                                        <TextBlock x:Name="CurIntro" FontSize="11.5" Foreground="{StaticResource TextDim}"/>
-                                    </Border>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,0,30">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7" Height="7" Fill="{StaticResource Accent}" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="CurLabel" Text="目前使用" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextDim}" Margin="8,0,0,0"/>
                                 </StackPanel>
+                                <TextBlock x:Name="CurName" FontSize="40" FontWeight="Bold" Foreground="{StaticResource TextMain}" Margin="0,8,0,0"/>
+                                <TextBlock x:Name="CurDesc" FontSize="13.5" Foreground="{StaticResource TextDim}" Margin="0,6,0,0"
+                                           TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left"/>
+                                <StackPanel x:Name="CurDots" Orientation="Horizontal" Margin="0,20,0,0"/>
+                                <Border HorizontalAlignment="Left" Margin="0,18,0,0" Padding="12,5" CornerRadius="13"
+                                        Background="#12FFFFFF" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                                    <TextBlock x:Name="CurIntro" FontSize="11.5" Foreground="{StaticResource TextDim}"/>
+                                </Border>
+                                <TextBlock x:Name="PreviewHint" Opacity="0" FontSize="11.5" FontWeight="SemiBold" Margin="2,12,0,0"
+                                           Foreground="{StaticResource Accent}"/>
+                            </StackPanel>
 
-                                <Border x:Name="HeroPreview" Grid.Column="1" Width="400" Margin="32,0,0,0" VerticalAlignment="Center"/>
+                            <!-- 舞台:圓形展示台 → 聚光燈 → 預覽 → 倒影 -->
+                            <Grid Grid.Column="1" Width="480" Margin="32,0,0,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <Polygon Grid.RowSpan="2" Points="40,0 60,0 100,100 0,100" Stretch="Fill" Margin="-70,-26,-70,0" IsHitTestVisible="False">
+                                    <Polygon.Fill>
+                                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                            <GradientStop x:Name="SpotTop" Color="#00FFFFFF" Offset="0"/>
+                                            <GradientStop x:Name="SpotBottom" Color="#00FFFFFF" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Polygon.Fill>
+                                </Polygon>
+
+                                <!-- 展示台(上半被預覽擋住,只露出下半圈) -->
+                                <Ellipse Grid.Row="1" Height="46" VerticalAlignment="Top" Margin="-34,-23,-34,0" IsHitTestVisible="False">
+                                    <Ellipse.Fill>
+                                        <RadialGradientBrush>
+                                            <GradientStop x:Name="PlatCore" Color="#00FFFFFF" Offset="0"/>
+                                            <GradientStop x:Name="PlatEdge" Color="#00FFFFFF" Offset="1"/>
+                                        </RadialGradientBrush>
+                                    </Ellipse.Fill>
+                                </Ellipse>
+                                <Ellipse Grid.Row="1" Height="46" VerticalAlignment="Top" Margin="-34,-23,-34,0" StrokeThickness="1" IsHitTestVisible="False">
+                                    <Ellipse.Stroke>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#10FFFFFF" Offset="0"/>
+                                            <GradientStop Color="#44FFFFFF" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Ellipse.Stroke>
+                                </Ellipse>
+
+                                <Border x:Name="HeroPreview"/>
+
+                                <!-- 展示台桌面上的倒影 -->
+                                <Rectangle x:Name="Reflection" Grid.Row="1" Height="62" VerticalAlignment="Top" IsHitTestVisible="False"
+                                           Opacity="0.6" RenderTransformOrigin="0.5,0.5">
+                                    <Rectangle.RenderTransform><ScaleTransform ScaleY="-1"/></Rectangle.RenderTransform>
+                                    <Rectangle.OpacityMask>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#00000000" Offset="0"/>
+                                            <GradientStop Color="#B8000000" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Rectangle.OpacityMask>
+                                </Rectangle>
                             </Grid>
                         </Grid>
                     </Border>
@@ -118,7 +170,30 @@
                             <TextBlock x:Name="CountTxt" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextDim}"/>
                         </Border>
                     </StackPanel>
-                    <UniformGrid x:Name="ThemeGrid" Columns="3" Margin="-7,0,-7,0"/>
+                    <!-- 玻璃展示櫃:頂部燈條打光,每張主題卡放在自己的層板上 -->
+                    <Border x:Name="Cabinet" CornerRadius="26" Padding="18,24,18,4" Margin="0,0,0,8"
+                            BorderBrush="{StaticResource CardEdge}" BorderThickness="1.2" Background="{StaticResource CardGrad}">
+                        <Grid>
+                            <Border Height="70" VerticalAlignment="Top" Margin="-18,-24,-18,0" CornerRadius="25,25,0,0" IsHitTestVisible="False">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                        <GradientStop Color="{rb:Flow a26}" Offset="0"/>
+                                        <GradientStop Color="{rb:Flow a00}" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <Border Height="2" VerticalAlignment="Top" Margin="36,-13,36,0" CornerRadius="1" IsHitTestVisible="False">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="{rb:Flow a00}" Offset="0"/>
+                                        <GradientStop Color="{rb:Flow tCC}" Offset="0.5"/>
+                                        <GradientStop Color="{rb:Flow a00}" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <UniformGrid x:Name="ThemeGrid" Columns="3" Margin="-7,6,-7,0"/>
+                        </Grid>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

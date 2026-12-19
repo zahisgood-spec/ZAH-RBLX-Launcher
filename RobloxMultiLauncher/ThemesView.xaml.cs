@@ -17,30 +17,45 @@ public partial class ThemesView : UserControl
     private sealed class TileRef
     {
         public string Id = "";
+        public Grid Root = null!;          // 卡片 + 下面的層板
         public Border Tile = null!;
+        public Shapes.Ellipse ShelfGlow = null!;
         public Border Active = null!;
         public TextBlock Hint = null!;
         public TranslateTransform Lift = null!;
         public DropShadowEffect Glow = null!;
         public SolidColorBrush Edge = null!;
+        public TranslateTransform GlintX = null!;
+        public Grid Pv = null!;
         public Color Spark;
         public bool Hover, Focus;
     }
+
+    /// <summary>預覽圖的兩層:背景(星空)與前景(介面),滑鼠移動時往相反方向飄,做出景深。</summary>
+    private sealed record PreviewParts(TranslateTransform Back, TranslateTransform Front);
 
     private const double TileMin = 236;   // 卡片最小寬度,視窗寬就多排幾欄
     private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
 
     private readonly Dictionary<string, TileRef> _tiles = new();
     private readonly Grid _heroHost = new();
-    private readonly DropShadowEffect _heroGlow = new() { BlurRadius = 46, ShadowDepth = 0, Opacity = .4, Color = Colors.Transparent };
+    private readonly DropShadowEffect _heroGlow = new() { BlurRadius = 46, ShadowDepth = 0, Opacity = .3, Color = Colors.Transparent };
     private string? _heroId;
+    private ThemeDef? _hot;   // 滑鼠(或鍵盤)正停在哪張卡上:大預覽先顯示它
     private bool _loading;
 
     public ThemesView()
     {
         InitializeComponent();
         HeroPreview.Child = _heroHost;
+        // 倒影:直接取大預覽的畫面倒過來,所以淡入換主題、視差飄移都會跟著映出來
+        Reflection.Fill = new VisualBrush(_heroHost)
+        {
+            Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.RelativeToBoundingBox, Viewbox = new Rect(0, .78, 1, .22),
+        };
         HeroPreview.Effect = _heroGlow;
+        HeroPreview.MouseMove += (_, e) => Tilt(e.GetPosition(HeroPreview));
+        HeroPreview.MouseLeave += (_, _) => Tilt(null);
         ThemeGrid.SizeChanged += (_, e) => { if (e.WidthChanged) Relayout(e.NewSize.Width); };
         Build();
         Loc.Changed += () => { Build(); Refresh(); };   // 換語言時主題名稱也要跟著換
@@ -59,10 +74,29 @@ public partial class ThemesView : UserControl
     /// <summary>主題被別的地方換掉(例如 Ctrl+K)時呼叫,更新上方資訊、大預覽與選取框。</summary>
     public void Refresh()
     {
-        var t = Themes.Current;
+        Sync();
+        _loading = true;
+        IntroFollowSw.IsChecked = UiSettings.Current.IntroStyle == "theme";
+        _loading = false;
+        Mark(true);
+    }
+
+    /// <summary>
+    /// 大預覽區顯示「正在看的主題」:滑過某張卡時是那套的預覽,沒有的話是目前使用的主題。
+    /// 預覽時標題換成「預覽中」,並提示點一下就會套用。
+    /// </summary>
+    private void Sync()
+    {
+        var cur = Themes.Current;
+        var t = _hot ?? cur;
+        bool pv = t.Id != cur.Id;
         var c = t.Cols;
+
+        CurLabel.Text = Loc.T(pv ? "預覽中" : "目前使用");
         CurName.Text = Loc.IsEn ? t.En : t.Zh;
         CurDesc.Text = Loc.IsEn ? t.DescEn : t.DescZh;
+        PreviewHint.Text = Loc.T("點一下卡片就會套用");
+        To(PreviewHint, OpacityProperty, pv ? 1 : 0, 200);
 
         // 五個寶石色:互相疊在一起的圓點,外圈用卡片色切開
         CurDots.Children.Clear();
@@ -75,14 +109,32 @@ public partial class ThemesView : UserControl
             });
 
         string st = UiSettings.Current.IntroStyle;
-        string label = st == "theme" ? IntroName(t.Intro) : st == "random" ? "隨機" : IntroName(st);
+        string label = pv || st == "theme" ? IntroName(t.Intro) : st == "random" ? "隨機" : IntroName(st);
         CurIntro.Text = Loc.T("開場動畫搭配:") + Loc.T(label);
-        _loading = true;
-        IntroFollowSw.IsChecked = UiSettings.Current.IntroStyle == "theme";
-        _loading = false;
 
         ShowHeroPreview(t);
-        Mark(true);
+    }
+
+    private void Hot(ThemeDef? t)
+    {
+        _hot = t;
+        Sync();
+    }
+
+    /// <summary>大預覽跟著滑鼠:星空與介面往相反方向小幅飄移。</summary>
+    private void Tilt(Point? p)
+    {
+        if (_heroHost.Children.Count == 0 || _heroHost.Children[^1] is not Viewbox { Tag: PreviewParts parts }) return;
+        double nx = 0, ny = 0;
+        if (p is { } q && HeroPreview.ActualWidth > 0 && HeroPreview.ActualHeight > 0)
+        {
+            nx = q.X / HeroPreview.ActualWidth - .5;
+            ny = q.Y / HeroPreview.ActualHeight - .5;
+        }
+        To(parts.Back, TranslateTransform.XProperty, -nx * 18, 260);
+        To(parts.Back, TranslateTransform.YProperty, -ny * 12, 260);
+        To(parts.Front, TranslateTransform.XProperty, nx * 7, 260);
+        To(parts.Front, TranslateTransform.YProperty, ny * 5, 260);
     }
 
     private static string IntroName(string id) => id switch
@@ -116,6 +168,7 @@ public partial class ThemesView : UserControl
         {
             while (_heroHost.Children.Count > 1) _heroHost.Children.RemoveAt(0);
             _heroGlow.Color = spark;
+            Tint(t, 0);
             return;
         }
 
@@ -129,6 +182,18 @@ public partial class ThemesView : UserControl
         };
         next.BeginAnimation(OpacityProperty, fade);
         ToColor(_heroGlow, DropShadowEffect.ColorProperty, spark, 420);
+        Tint(t, 420);
+    }
+
+    /// <summary>聚光燈與展示台的光,換成這套主題的星光色與主色。</summary>
+    private void Tint(ThemeDef t, int ms)
+    {
+        var star = t.Cols[K.Star];
+        var spark = t.Cols[K.Spark];
+        ToColor(SpotTop, GradientStop.ColorProperty, Al(star, 70), ms);
+        ToColor(SpotBottom, GradientStop.ColorProperty, Al(star, 0), ms);
+        ToColor(PlatCore, GradientStop.ColorProperty, Al(spark, 150), ms);
+        ToColor(PlatEdge, GradientStop.ColorProperty, Al(spark, 0), ms);
     }
 
     // ---------- 主題卡 ----------
@@ -140,7 +205,7 @@ public partial class ThemesView : UserControl
         {
             var r = MakeTile(t);
             _tiles[t.Id] = r;
-            ThemeGrid.Children.Add(r.Tile);
+            ThemeGrid.Children.Add(r.Root);
         }
         CountTxt.Text = Themes.All.Length.ToString();
         Relayout(ThemeGrid.ActualWidth);
@@ -171,10 +236,17 @@ public partial class ThemesView : UserControl
             Clip = new RectangleGeometry(new Rect(0, 0, W, H), 14, 14),
         };
 
+        var bt = new TranslateTransform();
+        var ft = new TranslateTransform();
+        var back = new Canvas { Width = W, Height = H, RenderTransform = bt };
+        var front = new Canvas { Width = W, Height = H, RenderTransform = ft };
+        cv.Children.Add(back);
+        cv.Children.Add(front);
+
         // 星雲
-        Nebula(cv, c[K.Neb0], -70, -80, 270, 230);
-        Nebula(cv, c[K.Neb1], 150, -70, 260, 210);
-        Nebula(cv, c[K.Neb2], 40, 80, 300, 200);
+        Nebula(back, c[K.Neb0], -70, -80, 270, 230);
+        Nebula(back, c[K.Neb1], 150, -70, 260, 210);
+        Nebula(back, c[K.Neb2], 40, 80, 300, 200);
 
         // 星點與連線(用主題 id 當種子,同一套主題每次畫出來都一樣)
         int seed = 17;
@@ -187,7 +259,7 @@ public partial class ThemesView : UserControl
             for (int j = i + 1; j < pts.Count && lines < 16; j++)
             {
                 if ((pts[i] - pts[j]).Length > 48) continue;
-                cv.Children.Add(new Shapes.Line
+                back.Children.Add(new Shapes.Line
                 {
                     X1 = pts[i].X, Y1 = pts[i].Y, X2 = pts[j].X, Y2 = pts[j].Y,
                     Stroke = Br(Al(c[K.Star], 46)), StrokeThickness = .6,
@@ -197,32 +269,32 @@ public partial class ThemesView : UserControl
         foreach (var p in pts)
         {
             double d = 1 + rng.NextDouble() * 1.5;
-            Put(cv, new Shapes.Ellipse { Width = d, Height = d, Fill = Br(Al(c[K.Star], (byte)(110 + rng.Next(120)))) }, p.X, p.Y);
+            Put(back, new Shapes.Ellipse { Width = d, Height = d, Fill = Br(Al(c[K.Star], (byte)(110 + rng.Next(120)))) }, p.X, p.Y);
         }
 
         var hair = Br(Al(Colors.White, 26));
 
         // 側欄:標誌 + 四個選單,第一個是選取中(主色漸層 + 光暈)
-        Put(cv, new Border
+        Put(front, new Border
         {
             Width = 44, Height = 170, CornerRadius = new CornerRadius(10), Background = Br(Al(c[K.Side], 0xE8)),
             BorderBrush = hair, BorderThickness = new Thickness(1),
         }, 10, 10);
-        Put(cv, Box(20, 20, 7, Grad(S(0), S(1), 45)), 22, 20);
+        Put(front, Box(20, 20, 7, Grad(S(0), S(1), 45)), 22, 20);
         for (int i = 0; i < 4; i++)
         {
             var item = Box(24, 20, 7, i == 0 ? Grad(S(0), S(2), 45) : Br(Al(c[K.Card2], 0xD0)));
             if (i == 0) item.Effect = new DropShadowEffect { Color = c[K.Spark], BlurRadius = 10, ShadowDepth = 0, Opacity = .55 };
-            Put(cv, item, 20, 54 + i * 26);
+            Put(front, item, 20, 54 + i * 26);
         }
 
         // 上方列:搜尋框 + 兩個頭像
         var search = Box(124, 18, 9, Br(c[K.InputBg]));
         search.BorderBrush = hair; search.BorderThickness = new Thickness(1);
-        Put(cv, search, 66, 12);
-        Put(cv, Box(44, 3, 1.5, Br(Al(c[K.TextDim], 0x90))), 80, 19.5);
-        Put(cv, new Shapes.Ellipse { Width = 18, Height = 18, Fill = Grad(S(2), S(3), 45) }, 268, 12);
-        Put(cv, new Shapes.Ellipse { Width = 18, Height = 18, Fill = Grad(S(4), S(0), 45) }, 288, 12);
+        Put(front, search, 66, 12);
+        Put(front, Box(44, 3, 1.5, Br(Al(c[K.TextDim], 0x90))), 80, 19.5);
+        Put(front, new Shapes.Ellipse { Width = 18, Height = 18, Fill = Grad(S(2), S(3), 45) }, 268, 12);
+        Put(front, new Shapes.Ellipse { Width = 18, Height = 18, Fill = Grad(S(4), S(0), 45) }, 288, 12);
 
         // 三張遊戲卡,中間那張是選取中
         for (int k = 0; k < 3; k++)
@@ -234,22 +306,22 @@ public partial class ThemesView : UserControl
                 Background = new LinearGradientBrush(c[K.CardTop], c[K.CardBot], 90),
                 BorderBrush = k == 1 ? Br(Al(c[K.Spark], 0xB0)) : Br(Al(c[K.Card2], 0xFF)), BorderThickness = new Thickness(1),
             };
-            Put(cv, card, x, 42);
-            Put(cv, Box(62, 50, 7, Grad(S(k * 2), S(k * 2 + 2), 45)), x + 6, 48);
-            Put(cv, new Shapes.Ellipse { Width = 22, Height = 22, Fill = Br(Al(Colors.White, 40)) }, x + 36, 56);
-            Put(cv, Box(44, 5, 2.5, Br(Al(c[K.TextMain], 0xE0))), x + 6, 105);
-            Put(cv, Box(30, 4, 2, Br(Al(c[K.TextDim], 0xA0))), x + 6, 115);
-            Put(cv, Box(62, 12, 6, Grad(S(0), S(1), 0)), x + 6, 124);
+            Put(front, card, x, 42);
+            Put(front, Box(62, 50, 7, Grad(S(k * 2), S(k * 2 + 2), 45)), x + 6, 48);
+            Put(front, new Shapes.Ellipse { Width = 22, Height = 22, Fill = Br(Al(Colors.White, 40)) }, x + 36, 56);
+            Put(front, Box(44, 5, 2.5, Br(Al(c[K.TextMain], 0xE0))), x + 6, 105);
+            Put(front, Box(30, 4, 2, Br(Al(c[K.TextDim], 0xA0))), x + 6, 115);
+            Put(front, Box(62, 12, 6, Grad(S(0), S(1), 0)), x + 6, 124);
         }
 
         // 底部控制列:進度條 + 啟動鈕
         var bar = Box(244, 32, 10, Br(Al(c[K.Card], 0xE6)));
         bar.BorderBrush = Br(Al(c[K.Card2], 0xFF)); bar.BorderThickness = new Thickness(1);
-        Put(cv, bar, 66, 148);
-        Put(cv, new Shapes.Ellipse { Width = 12, Height = 12, Fill = Grad(S(0), S(1), 45) }, 78, 158);
-        Put(cv, Box(150, 5, 2.5, Br(c[K.Card2])), 98, 161.5);
-        Put(cv, Box(96, 5, 2.5, Grad(S(0), S(3), 0)), 98, 161.5);
-        Put(cv, Box(48, 16, 8, Grad(S(0), S(1), 0)), 252, 156);
+        Put(front, bar, 66, 148);
+        Put(front, new Shapes.Ellipse { Width = 12, Height = 12, Fill = Grad(S(0), S(1), 45) }, 78, 158);
+        Put(front, Box(150, 5, 2.5, Br(c[K.Card2])), 98, 161.5);
+        Put(front, Box(96, 5, 2.5, Grad(S(0), S(3), 0)), 98, 161.5);
+        Put(front, Box(48, 16, 8, Grad(S(0), S(1), 0)), 252, 156);
 
         // 外框
         cv.Children.Add(new Shapes.Rectangle
@@ -258,7 +330,7 @@ public partial class ThemesView : UserControl
             IsHitTestVisible = false,
         });
 
-        return new Viewbox { Stretch = Stretch.Uniform, Child = cv };
+        return new Viewbox { Stretch = Stretch.Uniform, Child = cv, Tag = new PreviewParts(bt, ft) };
     }
 
     private static void Nebula(Canvas cv, Color col, double x, double y, double w, double h)
@@ -341,8 +413,22 @@ public partial class ThemesView : UserControl
         body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var preview = BuildPreview(t);
+        var glintX = new TranslateTransform(-140, 0);
+        var white0 = Color.FromArgb(0, 255, 255, 255);
+        var glint = new Border
+        {
+            Width = 80, HorizontalAlignment = HorizontalAlignment.Left, IsHitTestVisible = false,
+            RenderTransform = new TransformGroup { Children = { new SkewTransform(-18, 0), glintX } },
+            Background = new LinearGradientBrush(new GradientStopCollection
+            {
+                new GradientStop(white0, 0), new GradientStop(Color.FromArgb(60, 255, 255, 255), .5), new GradientStop(white0, 1),
+            }, 0),
+        };
+        var pv = new Grid();
+        pv.Children.Add(preview); pv.Children.Add(glint);
+        pv.SizeChanged += (_, e) => pv.Clip = new RectangleGeometry(new Rect(0, 0, e.NewSize.Width, e.NewSize.Height), 10, 10);
         Grid.SetRow(head, 1); Grid.SetRow(desc, 2); Grid.SetRow(foot, 3);
-        body.Children.Add(preview); body.Children.Add(head); body.Children.Add(desc); body.Children.Add(foot);
+        body.Children.Add(pv); body.Children.Add(head); body.Children.Add(desc); body.Children.Add(foot);
 
         var lift = new TranslateTransform();
         var glow = new DropShadowEffect { Color = sp, BlurRadius = 30, ShadowDepth = 0, Opacity = 0 };
@@ -350,18 +436,40 @@ public partial class ThemesView : UserControl
         var ib = c[K.InputBg];
         var tile = new Border
         {
-            Margin = new Thickness(7, 0, 7, 14), Padding = new Thickness(10), CornerRadius = new CornerRadius(18),
+            Margin = new Thickness(7, 0, 7, 0), Padding = new Thickness(10), CornerRadius = new CornerRadius(18),
             Background = Br(Color.FromArgb(0xE6, ib.R, ib.G, ib.B)), BorderBrush = edge, BorderThickness = new Thickness(1.5),
             Cursor = Cursors.Hand, RenderTransform = lift, Effect = glow, Child = body,
             Focusable = true, FocusVisualStyle = null,
         };
         AutomationProperties.SetName(tile, title);
 
-        var r = new TileRef { Id = t.Id, Tile = tile, Active = active, Hint = hint, Lift = lift, Glow = glow, Edge = edge, Spark = sp };
-        tile.MouseEnter += (_, _) => { r.Hover = true; Restyle(r, true); };
-        tile.MouseLeave += (_, _) => { r.Hover = false; Restyle(r, true); };
-        tile.GotKeyboardFocus += (_, _) => { r.Focus = true; Restyle(r, true); };
-        tile.LostKeyboardFocus += (_, _) => { r.Focus = false; Restyle(r, true); };
+        // 層板:一條會發亮的玻璃邊 + 下方一圈主題主色的反光
+        var shelfGlow = new Shapes.Ellipse
+        {
+            Height = 18, Margin = new Thickness(34, 0, 34, 0), VerticalAlignment = VerticalAlignment.Top, Opacity = .3,
+            IsHitTestVisible = false, Fill = new RadialGradientBrush(Al(sp, 130), Al(sp, 0)),
+        };
+        var shelfLine = new Border
+        {
+            Height = 2, CornerRadius = new CornerRadius(1), VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false,
+            Background = new LinearGradientBrush(new GradientStopCollection
+            {
+                new GradientStop(Al(Colors.White, 0), 0), new GradientStop(Al(Colors.White, 90), .5), new GradientStop(Al(Colors.White, 0), 1),
+            }, 0),
+        };
+        var shelf = new Grid { Height = 24, Margin = new Thickness(7, 5, 7, 8) };
+        shelf.Children.Add(shelfGlow); shelf.Children.Add(shelfLine);
+        var root = new Grid();
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        Grid.SetRow(shelf, 1);
+        root.Children.Add(tile); root.Children.Add(shelf);
+
+        var r = new TileRef { Id = t.Id, Root = root, ShelfGlow = shelfGlow, Tile = tile, Active = active, Hint = hint, Lift = lift, Glow = glow, Edge = edge, GlintX = glintX, Pv = pv, Spark = sp };
+        tile.MouseEnter += (_, _) => { r.Hover = true; Restyle(r, true); Sweep(r); Hot(t); };
+        tile.MouseLeave += (_, _) => { r.Hover = false; Restyle(r, true); if (_hot?.Id == t.Id) Hot(null); };
+        tile.GotKeyboardFocus += (_, _) => { r.Focus = true; Restyle(r, true); Hot(t); };
+        tile.LostKeyboardFocus += (_, _) => { r.Focus = false; Restyle(r, true); if (_hot?.Id == t.Id && !r.Hover) Hot(null); };
         tile.MouseLeftButtonUp += (_, _) => { Pick(t); Keyboard.ClearFocus(); };
         tile.KeyDown += (_, e) =>
         {
@@ -369,6 +477,14 @@ public partial class ThemesView : UserControl
             Pick(t); e.Handled = true;
         };
         return r;
+    }
+
+    /// <summary>預覽圖上掃過一道亮光。</summary>
+    private static void Sweep(TileRef r)
+    {
+        if (!SystemParameters.ClientAreaAnimation || r.Pv.ActualWidth <= 0) return;
+        r.GlintX.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(-140, r.Pv.ActualWidth + 60, TimeSpan.FromMilliseconds(800)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut } });
     }
 
     private void Pick(ThemeDef t)
@@ -399,6 +515,7 @@ public partial class ThemesView : UserControl
         r.Active.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         r.Hint.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
         To(r.Hint, OpacityProperty, hot && !on ? 1 : 0, ms);
+        To(r.ShelfGlow, OpacityProperty, on ? .95 : hot ? .75 : .3, ms);
     }
 
     // ---------- 小工具 ----------
