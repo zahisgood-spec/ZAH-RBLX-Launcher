@@ -11,16 +11,29 @@ public static class AccountStore
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "RobloxMultiLauncher", "accounts.json");
 
+    /// <summary>
+    /// 讀檔失敗(被防毒 / 雲端備份鎖住等,檔案本身沒壞)時為 true。
+    /// 此時不會覆寫磁碟上的帳號檔,否則還在的帳號會被蓋成空的。
+    /// </summary>
+    public static bool LoadFailed { get; private set; }
+
     public static List<AccountData> Load()
     {
         if (!File.Exists(FilePath)) return new();
+        if (!AtomicFile.TryReadAllText(FilePath, out var text))
+        {
+            LoadFailed = true;
+            LogStore.Append(new LogEntry { Level = "err", Account = "系統", Message = "帳號資料暫時讀不到(檔案被其他程式鎖住),為了安全已停用存檔" });
+            return new();
+        }
+        LoadFailed = false;
         try
         {
-            return JsonSerializer.Deserialize<List<AccountData>>(File.ReadAllText(FilePath)) ?? new();
+            return JsonSerializer.Deserialize<List<AccountData>>(text) ?? new();
         }
-        catch
+        catch (JsonException)
         {
-            AtomicFile.BackupCorrupt(FilePath); // 讀不懂就備份,不要讓下一次存檔把帳號蓋掉
+            AtomicFile.BackupCorrupt(FilePath); // 內容真的讀不懂才備份,不要讓下一次存檔把帳號蓋掉
             return new();
         }
     }
@@ -28,6 +41,7 @@ public static class AccountStore
     /// <summary>存檔。磁碟滿、被防毒鎖住等寫檔失敗時不丟例外(否則會跳出全域錯誤視窗),改回傳 false 並記進紀錄。</summary>
     public static bool Save(IEnumerable<AccountData> accounts)
     {
+        if (LoadFailed) return false;   // 上次沒讀成功:寧可不存,也不要蓋掉磁碟上的資料
         try
         {
             AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(accounts, new JsonSerializerOptions { WriteIndented = true }));
