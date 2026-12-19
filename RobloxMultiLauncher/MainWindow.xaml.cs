@@ -186,28 +186,28 @@ public partial class MainWindow : Window
             static Color Lerp(Color a, Color b, double f) => Color.FromRgb(
                 (byte)(a.R + (b.R - a.R) * f), (byte)(a.G + (b.G - a.G) * f), (byte)(a.B + (b.B - a.B) * f));
             var ease = new QuinticEase { EasingMode = EasingMode.EaseOut };
+            var st = IntroStyles.Pick();   // 隨機(或設定固定)的開場風格
+            if (!st.IsClassic) ApplyIntroPalette(st);
 
             // 標題:逐字落下,之後白光從左掃到右(對應音效的琶音與光波)
             const string title = "展-RBLX多開器";
-            var cA = Color.FromRgb(0xFF, 0xB3, 0xBE);
-            var cB = Color.FromRgb(0xFF, 0xD1, 0xD9);
+            var cA = st.TitleA;
+            var cB = st.TitleB;
             for (int i = 0; i < title.Length; i++)
             {
                 var col = Lerp(cA, cB, i / (double)(title.Length - 1));
                 var brush = new SolidColorBrush(col);
-                var tt = new TranslateTransform(0, -30);
+                var tt = new TranslateTransform();
+                var tsc = new ScaleTransform(1, 1);
                 var tb = new TextBlock
                 {
                     Text = title[i].ToString(), FontSize = 28, FontWeight = FontWeights.Bold,
-                    Foreground = brush, Opacity = 0, RenderTransform = tt,
+                    Foreground = brush, Opacity = 0, RenderTransformOrigin = new Point(0.5, 0.5),
+                    RenderTransform = new TransformGroup { Children = { tsc, tt } },
                 };
                 IntroTitle.Children.Add(tb);
                 var begin = TimeSpan.FromSeconds(0.95 + i * 0.065);
-                tb.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240)) { BeginTime = begin });
-                tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-30, 0, TimeSpan.FromMilliseconds(560))
-                {
-                    BeginTime = begin, EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 },
-                });
+                AnimateLetter(st.TitleMode, tb, tsc, tt, begin, i, rnd);
                 brush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(col, Colors.White, TimeSpan.FromMilliseconds(170))
                 {
                     BeginTime = TimeSpan.FromSeconds(2.35 + i * 0.06), AutoReverse = true,
@@ -215,7 +215,7 @@ public partial class MainWindow : Window
             }
 
             // 火花:撞擊瞬間從 logo 中心向外迸出
-            Color[] sc = { Color.FromRgb(0xB4, 0x5C, 0xFF), Color.FromRgb(0xF8, 0xE7, 0xD2), Color.FromRgb(0xFB, 0x5C, 0x74), Colors.White };
+            Color[] sc = st.Sparks;
             for (int i = 0; i < 44; i++)
             {
                 double ang = rnd.NextDouble() * Math.PI * 2, dist = 70 + rnd.NextDouble() * 210, size = 2 + rnd.NextDouble() * 4;
@@ -255,7 +255,7 @@ public partial class MainWindow : Window
                 var dot = new System.Windows.Shapes.Ellipse
                 {
                     Width = size, Height = size, Opacity = 0,
-                    Fill = new SolidColorBrush(rnd.Next(3) == 0 ? Color.FromRgb(0xF8, 0xE7, 0xD2) : Color.FromRgb(0xB4, 0x5C, 0xFF)),
+                    Fill = new SolidColorBrush(rnd.Next(3) == 0 ? st.DustB : st.DustA),
                 };
                 System.Windows.Controls.Canvas.SetLeft(dot, x);
                 System.Windows.Controls.Canvas.SetTop(dot, y);
@@ -266,6 +266,9 @@ public partial class MainWindow : Window
                 dot.BeginAnimation(System.Windows.Controls.Canvas.TopProperty, new DoubleAnimation(y, y - 90 - rnd.NextDouble() * 160, TimeSpan.FromSeconds(3.6))
                     { BeginTime = begin });
             }
+
+            // 非經典風格:加上程式繪製的特效層(躍遷 / 故障 / 數位雨 / 聚能)
+            if (!st.IsClassic && SystemParameters.ClientAreaAnimation) IntroFxLayer.Attach(Intro, st, IntroLogo);
         }
         catch { /* 特效失敗不影響主程式 */ }
     }

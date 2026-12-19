@@ -118,6 +118,22 @@
                                 <ToggleButton x:Name="IntroSw" Grid.Column="1" Style="{StaticResource SwitchStyle}" VerticalAlignment="Center" Click="IntroSw_Click"/>
                             </Grid>
                             <Border Style="{StaticResource RowLine}"/>
+                            <StackPanel>
+                                <TextBlock Text="開場動畫風格" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="每次開啟隨機換一種(不會連續重複),或固定使用喜歡的一種。下次開啟軟體時生效。" Style="{StaticResource RowDesc}"/>
+                                <Border Background="{StaticResource InputBg}" CornerRadius="12" Padding="3" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                        BorderBrush="{StaticResource Line}" BorderThickness="1">
+                                    <WrapPanel>
+                                        <RadioButton x:Name="StyRandom" Style="{StaticResource SegBtn}" GroupName="introStyle" Content="隨機" MinWidth="76" Click="IntroStyle_Click" Tag="random"/>
+                                        <RadioButton x:Name="StyClassic" Style="{StaticResource SegBtn}" GroupName="introStyle" Content="經典" MinWidth="76" Click="IntroStyle_Click" Tag="classic"/>
+                                        <RadioButton x:Name="StyWarp" Style="{StaticResource SegBtn}" GroupName="introStyle" Content="躍遷" MinWidth="76" Click="IntroStyle_Click" Tag="warp"/>
+                                        <RadioButton x:Name="StyGlitch" Style="{StaticResource SegBtn}" GroupName="introStyle" Content="故障" MinWidth="76" Click="IntroStyle_Click" Tag="glitch"/>
+                                        <RadioButton x:Name="StyRain" Style="{StaticResource SegBtn}" GroupName="introStyle" Content="數位雨" MinWidth="76" Click="IntroStyle_Click" Tag="rain"/>
+                                        <RadioButton x:Name="StyConverge" Style="{StaticResource SegBtn}" GroupName="introStyle" Content="聚能" MinWidth="76" Click="IntroStyle_Click" Tag="converge"/>
+                                    </WrapPanel>
+                                </Border>
+                            </StackPanel>
+                            <Border Style="{StaticResource RowLine}"/>
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,16,0">

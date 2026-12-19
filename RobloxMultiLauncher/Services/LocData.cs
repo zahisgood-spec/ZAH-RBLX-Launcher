@@ -33,6 +33,16 @@ internal static class LocData
         ("開啟軟體時與使用期間會向 GitHub 查詢新版本,有的話立刻通知你並帶你去下載頁面。", "Checks GitHub for new versions on launch and while running, and tells you right away with a link to the download page."),
         ("立即檢查更新", "Check for updates now"),
 
+        // ── 開場動畫風格 ──
+        ("開場動畫風格", "Intro style"),
+        ("每次開啟隨機換一種(不會連續重複),或固定使用喜歡的一種。下次開啟軟體時生效。", "Pick a random intro each launch (never the same twice in a row), or lock in your favorite. Takes effect next launch."),
+        ("隨機", "Random"),
+        ("經典", "Classic"),
+        ("躍遷", "Warp"),
+        ("故障", "Glitch"),
+        ("數位雨", "Matrix"),
+        ("聚能", "Converge"),
+
         // ── 錯誤修正新增的文字 ──
         ("啟動成功", "Launched"),
         ("👋  歡迎導覽", "👋  Welcome tour"),

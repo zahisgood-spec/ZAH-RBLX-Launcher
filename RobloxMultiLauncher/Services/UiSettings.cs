@@ -13,6 +13,10 @@ public sealed class UiSettings
     public string Language { get; set; } = "zh";
     /// <summary>開啟軟體時是否播放開場動畫(含開場音)。</summary>
     public bool IntroEnabled { get; set; } = true;
+    /// <summary>開場動畫風格:"random" = 每次隨機(不連續重複),或固定 "classic" / "warp" / "glitch" / "rain" / "converge"。</summary>
+    public string IntroStyle { get; set; } = "random";
+    /// <summary>上一次隨機出現的風格,避免連續兩次一樣。</summary>
+    public string LastIntro { get; set; } = "";
     /// <summary>每啟動成功一個帳號,要等這麼多秒才開下一個。</summary>
     public int CooldownSeconds { get; set; } = 25;
     /// <summary>啟動失敗時,每個帳號最多嘗試幾次。</summary>
@@ -73,6 +77,8 @@ public sealed class UiSettings
     {
         CooldownSeconds = Math.Clamp(CooldownSeconds, MinCooldown, MaxCooldown);
         MaxAttempts = Math.Clamp(MaxAttempts, 1, 8);
+        if (IntroStyle != "random" && !IntroStyles.Ids.Contains(IntroStyle)) IntroStyle = "random";
+        LastIntro ??= "";
         MasterVolume = Clamp01(MasterVolume, 1.0);
         BgmVolume = Clamp01(BgmVolume, 0.55);
         SfxVolume = Clamp01(SfxVolume, 0.85);

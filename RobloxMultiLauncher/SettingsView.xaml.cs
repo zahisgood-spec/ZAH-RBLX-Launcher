@@ -36,6 +36,8 @@ public partial class SettingsView : UserControl
         LangEn.IsChecked = s.Language == "en";
         TopSw.IsChecked = s.MainTopmost;
         IntroSw.IsChecked = s.IntroEnabled;
+        foreach (var rb in new[] { StyRandom, StyClassic, StyWarp, StyGlitch, StyRain, StyConverge })
+            rb.IsChecked = (string)rb.Tag == s.IntroStyle;
         UpdateSw.IsChecked = s.AutoCheckUpdate;
         MasterSl.Value = s.MasterVolume;
         BgmSl.Value = s.BgmVolume;
@@ -91,6 +93,13 @@ public partial class SettingsView : UserControl
     {
         if (_loading) return;
         UiSettings.Current.IntroEnabled = IntroSw.IsChecked == true;
+        Save();
+    }
+
+    private void IntroStyle_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading || sender is not RadioButton { Tag: string id }) return;
+        UiSettings.Current.IntroStyle = id;
         Save();
     }
 
