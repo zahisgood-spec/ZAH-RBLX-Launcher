@@ -14,7 +14,7 @@ public static class RecentStore
 
     public static List<RecentGame> Load()
     {
-        lock (Gate) return LoadUnlocked();
+        lock (Gate) return LoadUnlocked() ?? new();
     }
 
     /// <summary>成功啟動某個遊戲後呼叫;已存在就更新時間並移到最前面。</summary>
@@ -24,6 +24,7 @@ public static class RecentStore
         lock (Gate)
         {
             var list = LoadUnlocked();
+            if (list == null) return;   // 讀不到(被鎖住):不要用只有一筆的新清單蓋掉舊檔
             var old = list.FirstOrDefault(r => r.PlaceId == placeId);
             list.RemoveAll(r => r.PlaceId == placeId);
             list.Insert(0, new RecentGame
@@ -44,6 +45,7 @@ public static class RecentStore
         lock (Gate)
         {
             var list = LoadUnlocked();
+            if (list == null) return;
             var r = list.FirstOrDefault(x => x.PlaceId == placeId);
             if (r == null || r.Name.Length > 0) return;
             r.Name = name;
@@ -53,15 +55,18 @@ public static class RecentStore
 
     private static bool IsDigits(string s) => s.Length > 0 && s.All(c => c is >= '0' and <= '9');
 
-    private static List<RecentGame> LoadUnlocked()
+    /// <summary>讀不到(被鎖住等暫時性問題)回傳 null;內容真的壞掉才備份並回傳空清單。</summary>
+    private static List<RecentGame>? LoadUnlocked()
     {
         try
         {
             if (!File.Exists(FilePath)) return new();
-            var list = JsonSerializer.Deserialize<List<RecentGame>>(File.ReadAllText(FilePath)) ?? new();
+            if (!AtomicFile.TryReadAllText(FilePath, out var text)) return null;
+            var list = JsonSerializer.Deserialize<List<RecentGame>>(text) ?? new();
             return list.Where(r => IsDigits(r.PlaceId)).OrderByDescending(r => r.LastPlayedUtc).ToList();
         }
-        catch { return new(); }
+        catch (JsonException) { AtomicFile.BackupCorrupt(FilePath); return new(); }
+        catch { return null; }
     }
 
     private static void SaveUnlocked(List<RecentGame> list)
