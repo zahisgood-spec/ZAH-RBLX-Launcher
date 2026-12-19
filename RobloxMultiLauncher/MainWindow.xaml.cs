@@ -378,6 +378,7 @@ public partial class MainWindow : Window
             System.Windows.Input.Key.D3 => "tools",
             System.Windows.Input.Key.D4 => "log",
             System.Windows.Input.Key.D5 => "settings",
+            System.Windows.Input.Key.D6 => "themes",
             _ => null,
         };
         if (e.Key == System.Windows.Input.Key.K) { Palette.Toggle(RootGrid, PaletteItems()); e.Handled = true; return; }
@@ -403,10 +404,17 @@ public partial class MainWindow : Window
         ("前往 工具箱", "tools Ctrl+3", () => ShowPage("tools")),
         ("前往 紀錄", "log history Ctrl+4", () => ShowPage("log")),
         ("前往 設定", "settings Ctrl+5", () => ShowPage("settings")),
+        ("前往 主題商店", "themes theme store skin Ctrl+6", () => ShowPage("themes")),
         ("全部啟動 / 停止批次", "launch all start", () => LaunchAll_Click(this, new RoutedEventArgs())),
         ("排列所有 Roblox 視窗", "arrange windows tile", () => Arrange_Click(this, new RoutedEventArgs())),
         ("關閉所有 Roblox", "kill all close", () => KillAll_Click(this, new RoutedEventArgs())),
         ("切換視窗置頂", "pin topmost", () => PinBtn_Click(this, new RoutedEventArgs())),
+        ("下一個主題", "theme skin color next 換膚 主題 配色", () =>
+        {
+            var t = Themes.Next();
+            ThemesPage.Refresh();
+            ShowToast(string.Format(Loc.T("主題:{0}"), Loc.IsEn ? t.En : t.Zh), "ok");
+        }),
         ("靜音 / 取消靜音", "mute audio sound Ctrl+M", () =>
         {
             bool unmuted = AudioService.ToggleMute();
@@ -1289,12 +1297,14 @@ public partial class MainWindow : Window
     private void OpenTools_Click(object sender, RoutedEventArgs e) => ShowPage("tools");
     private void OpenLog_Click(object sender, RoutedEventArgs e) => ShowPage("log");
     private void OpenSettings_Click(object sender, RoutedEventArgs e) => ShowPage("settings");
+    private void OpenThemes_Click(object sender, RoutedEventArgs e) => ShowPage("themes");
 
     private FrameworkElement PageOf(string name) => name switch
     {
         "tools" => ToolsPage,
         "log" => LogPage,
         "settings" => SettingsPage,
+        "themes" => ThemesPage,
         "games" => GamesPage,
         _ => AccountsPage,
     };
@@ -1312,7 +1322,7 @@ public partial class MainWindow : Window
         else if (prev == "games") { _games = GameStore.Load(); UpdateGameName(); }
 
         var target = PageOf(name);
-        foreach (var p in new FrameworkElement[] { AccountsPage, GamesPage, ToolsPage, LogPage, SettingsPage })
+        foreach (var p in new FrameworkElement[] { AccountsPage, GamesPage, ToolsPage, LogPage, SettingsPage, ThemesPage })
             p.Visibility = ReferenceEquals(p, target) ? Visibility.Visible : Visibility.Collapsed;
 
         // 進入頁面時的準備
@@ -1320,6 +1330,7 @@ public partial class MainWindow : Window
         else if (name == "log") LogPage.OnShown();
         else if (name == "games") GamesPage.Reload();
         else if (name == "settings") SettingsPage.OnShown();
+        else if (name == "themes") ThemesPage.OnShown();
         else if (name == "accounts") UpdateAutoArrangeText();
 
         Motion.Enter(target);
@@ -1360,6 +1371,7 @@ public partial class MainWindow : Window
         Set(NavTools, _page == "tools");
         Set(NavLog, _page == "log");
         Set(NavSettings, _page == "settings");
+        Set(NavThemes, _page == "themes");
     }
 
     /// <summary>把導覽列的光塊滑到目前分頁;同時跟著 Dock 放大效果一起縮放。</summary>
@@ -1386,7 +1398,7 @@ public partial class MainWindow : Window
     }
 
     private readonly TranslateTransform _pillSlide = new();
-    private static readonly string[] PageOrder = { "accounts", "games", "tools", "log", "settings" };
+    private static readonly string[] PageOrder = { "accounts", "games", "tools", "log", "settings", "themes" };
 
     // ---------- 關閉 ----------
     private void KillRow_Click(object sender, RoutedEventArgs e)

@@ -58,8 +58,9 @@ public static class Palette
 
         void Paint()
         {
+            var sp = Themes.Current.Cols[K.Spark];   // 選取列的底色跟著主題
             for (int i = 0; i < rowBorders.Count; i++)
-                rowBorders[i].Background = i == selected ? new SolidColorBrush(Color.FromArgb(46, 201, 170, 113)) : Brushes.Transparent;
+                rowBorders[i].Background = i == selected ? new SolidColorBrush(Color.FromArgb(46, sp.R, sp.G, sp.B)) : Brushes.Transparent;
         }
         void Run(int index)
         {

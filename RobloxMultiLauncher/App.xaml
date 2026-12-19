@@ -6,10 +6,10 @@
              StartupUri="MainWindow.xaml">
     <Application.Resources>
         <!-- ===== 色彩 ===== -->
-        <SolidColorBrush x:Key="Bg" Color="#050505"/>
-        <SolidColorBrush x:Key="Side" Color="#0E0E10"/>
-        <SolidColorBrush x:Key="Card" Color="#27272B"/>
-        <SolidColorBrush x:Key="Card2" Color="#39393F"/>
+        <SolidColorBrush x:Key="Bg" Color="{rb:Th Bg}"/>
+        <SolidColorBrush x:Key="Side" Color="{rb:Th Side}"/>
+        <SolidColorBrush x:Key="Card" Color="{rb:Th Card}"/>
+        <SolidColorBrush x:Key="Card2" Color="{rb:Th Card2}"/>
         <SolidColorBrush x:Key="Line" Color="#24FFFFFF"/>
         <SolidColorBrush x:Key="Accent" Color="{rb:Flow aFF}"/>
         <SolidColorBrush x:Key="Danger" Color="#FF453A"/>
@@ -21,26 +21,26 @@
         <SolidColorBrush x:Key="WarnSoft" Color="#1FFFB84D"/>
         <SolidColorBrush x:Key="MutedSoft" Color="#1F98989F"/>
         <SolidColorBrush x:Key="AccentSoft" Color="{rb:Flow a2A}"/>
-        <SolidColorBrush x:Key="TextMain" Color="#F5F5F7"/>
-        <SolidColorBrush x:Key="Cream" Color="#F8E7D2"/>
-        <SolidColorBrush x:Key="InputBg" Color="#141416"/>
-        <SolidColorBrush x:Key="TextDim" Color="#C6C1B8"/>
+        <SolidColorBrush x:Key="TextMain" Color="{rb:Th TextMain}"/>
+        <SolidColorBrush x:Key="Cream" Color="{rb:Th Cream}"/>
+        <SolidColorBrush x:Key="InputBg" Color="{rb:Th InputBg}"/>
+        <SolidColorBrush x:Key="TextDim" Color="{rb:Th TextDim}"/>
 
         <LinearGradientBrush x:Key="AccentGrad" StartPoint="0,0" EndPoint="1,1">
             <GradientStop Color="{rb:Flow aFF}" Offset="0"/>
             <GradientStop Color="{rb:Flow bFF}" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="BgGrad" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#050505" Offset="0"/>
+            <GradientStop Color="{rb:Th Bg}" Offset="0"/>
             <GradientStop Color="{rb:Flow dFF}" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="SideGrad" StartPoint="0,0" EndPoint="0,1">
             <GradientStop Color="{rb:Flow dFF}" Offset="0"/>
-            <GradientStop Color="#141416" Offset="1"/>
+            <GradientStop Color="{rb:Th InputBg}" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="CardGrad" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#E634343A" Offset="0"/>
-            <GradientStop Color="#D91F1F22" Offset="1"/>
+            <GradientStop Color="{rb:Th CardTop}" Offset="0"/>
+            <GradientStop Color="{rb:Th CardBot}" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="TitleGrad" StartPoint="0,0" EndPoint="1,0">
             <GradientStop Color="#FFFFFF" Offset="0"/>

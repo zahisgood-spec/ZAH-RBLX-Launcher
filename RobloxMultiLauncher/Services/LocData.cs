@@ -33,6 +33,19 @@ internal static class LocData
         ("開啟軟體時與使用期間會向 GitHub 查詢新版本,有的話立刻通知你並帶你去下載頁面。", "Checks GitHub for new versions on launch and while running, and tells you right away with a link to the download page."),
         ("立即檢查更新", "Check for updates now"),
 
+        // ── 主題商店 ──
+        ("主題商店", "Theme store"),
+        ("選一套喜歡的外觀,整個介面、星空和主色流光會一起換。", "Pick a look: the whole interface, starfield and accent glow change together."),
+        ("目前使用", "Current theme"),
+        ("開場動畫搭配:", "Intro animation: "),
+        ("開場動畫跟隨主題", "Intro follows theme"),
+        ("開啟後,每套主題會搭配自己的開場動畫,下次開啟軟體時生效。", "When on, each theme plays its own intro. Takes effect next launch."),
+        ("全部主題", "All themes"),
+        ("前往 主題商店", "Go to Theme store"),
+        ("使用中", "In use"),
+        ("跟隨主題", "Match theme"),
+        ("下一個主題", "Next theme"),
+        ("主題:{0}", "Theme: {0}"),
         // ── 開場動畫風格 ──
         ("開場動畫風格", "Intro style"),
         ("每次開啟隨機換一種(不會連續重複),或固定使用喜歡的一種。下次開啟軟體時生效。", "Pick a random intro each launch (never the same twice in a row), or lock in your favorite. Takes effect next launch."),

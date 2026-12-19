@@ -1,0 +1,92 @@
+<UserControl x:Class="RobloxMultiLauncher.ThemesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:rb="clr-namespace:RobloxMultiLauncher.Services"
+             FontFamily="Segoe UI Variable Display, Segoe UI, Microsoft JhengHei UI">
+    <UserControl.Resources>
+        <RadialGradientBrush x:Key="GlowA">
+            <GradientStop Color="{rb:Flow a38}" Offset="0"/>
+            <GradientStop Color="{rb:Flow a00}" Offset="1"/>
+        </RadialGradientBrush>
+        <RadialGradientBrush x:Key="GlowB">
+            <GradientStop Color="{rb:Flow b26}" Offset="0"/>
+            <GradientStop Color="{rb:Flow b00}" Offset="1"/>
+        </RadialGradientBrush>
+        <Style x:Key="SetCard" TargetType="Border">
+            <Setter Property="Background" Value="{rb:Th SetCard}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="Padding" Value="20,16,20,16"/>
+            <Setter Property="Margin" Value="0,0,0,14"/>
+        </Style>
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource TextMain}"/>
+        </Style>
+        <Style x:Key="RowTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource TextMain}"/>
+        </Style>
+        <Style x:Key="RowDesc" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Ellipse Width="560" Height="340" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-170,-130,0,0"
+                 Fill="{StaticResource GlowA}" IsHitTestVisible="False"/>
+        <Ellipse Width="440" Height="300" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-110,-120,0"
+                 Fill="{StaticResource GlowB}" IsHitTestVisible="False"/>
+
+        <Grid Margin="28,24,28,20" MaxWidth="1180">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel x:Name="Hdr" Margin="0,0,0,16">
+                <TextBlock Text="THEME STORE" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="1,0,0,4"/>
+                <TextBlock Text="主題商店" FontSize="32" FontWeight="Bold" Foreground="{StaticResource TitleGrad}"/>
+                <TextBlock Text="選一套喜歡的外觀,整個介面、星空和主色流光會一起換。" FontSize="12.5" Margin="0,6,0,0"
+                           TextWrapping="Wrap" Foreground="{StaticResource TextDim}"/>
+            </StackPanel>
+
+            <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+                <StackPanel>
+                    <!-- 目前使用的主題 -->
+                    <Border x:Name="Hero" CornerRadius="22" Padding="26,22" Margin="0,0,0,14" Background="{StaticResource AccentGrad}"
+                            BorderBrush="#33FFFFFF" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Text="目前使用" FontSize="11.5" FontWeight="SemiBold" Foreground="#CCFFFFFF"/>
+                            <TextBlock x:Name="CurName" FontSize="30" FontWeight="Bold" Foreground="White" Margin="0,2,0,0"/>
+                            <TextBlock x:Name="CurDesc" FontSize="13" Foreground="#E6FFFFFF" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                            <StackPanel x:Name="CurDots" Orientation="Horizontal" Margin="0,14,0,0"/>
+                            <TextBlock x:Name="CurIntro" FontSize="12" Foreground="#CCFFFFFF" Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 開場動畫跟隨主題 -->
+                    <Border Style="{StaticResource SetCard}">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,16,0">
+                                <TextBlock Text="開場動畫跟隨主題" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="開啟後,每套主題會搭配自己的開場動畫,下次開啟軟體時生效。" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <ToggleButton x:Name="IntroFollowSw" Grid.Column="1" Style="{StaticResource SwitchStyle}" VerticalAlignment="Center" Click="IntroFollow_Click"/>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="全部主題" Style="{StaticResource CardTitle}" Margin="2,6,0,12"/>
+                    <WrapPanel x:Name="ThemeGrid"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

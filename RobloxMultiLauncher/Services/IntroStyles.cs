@@ -44,6 +44,11 @@ internal static class IntroStyles
     public static IntroLook Pick()
     {
         var s = UiSettings.Current;
+        if (s.IntroStyle == "theme")   // 跟隨主題:用目前主題搭配的開場風格
+        {
+            var match = All.FirstOrDefault(x => x.Id == Themes.Current.Intro);
+            if (match != null) return match;
+        }
         var fixedOne = All.FirstOrDefault(x => x.Id == s.IntroStyle);
         if (fixedOne != null) return fixedOne;
         var pool = All.Where(x => x.Id != s.LastIntro).ToArray();

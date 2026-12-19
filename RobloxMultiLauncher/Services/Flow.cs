@@ -11,7 +11,7 @@ namespace RobloxMultiLauncher.Services;
 public sealed class Flow : INotifyPropertyChanged
 {
     // 都選偏深的寶石色,上面的白字才看得清楚
-    private static readonly Color[] Stops = new[] { "#94763F", "#A8875A", "#8A7456", "#9E7C4A", "#877048" }
+    private static Color[] Stops = new[] { "#94763F", "#A8875A", "#8A7456", "#9E7C4A", "#877048" }
         .Select(h => (Color)ColorConverter.ConvertFromString(h)).ToArray();
     private const double Seconds = 45;   // 繞一圈的秒數,調小 = 流得更快
 
@@ -49,6 +49,14 @@ public sealed class Flow : INotifyPropertyChanged
             }
             return Color.FromArgb(Convert.ToByte(key.Substring(1), 16), Mix(x.R, y.R), Mix(x.G, y.G), Mix(x.B, y.B));
         }
+    }
+
+    /// <summary>換主題時替換五個寶石色,並立刻通知所有綁定重畫(視窗不在前景時計時器不會跳)。</summary>
+    public static void SetStops(Color[] stops)
+    {
+        if (stops.Length < 2) return;
+        Stops = stops;
+        Now.PropertyChanged?.Invoke(Now, new PropertyChangedEventArgs("Item[]"));
     }
 
     public static Binding Bind(string key) => new($"[{key}]") { Source = Now };

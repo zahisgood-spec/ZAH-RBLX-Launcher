@@ -25,8 +25,26 @@ public sealed class Starfield : FrameworkElement
 
     // ---- 共用筆刷(凍結後重複使用,不要每格重建) ----
     private static SolidColorBrush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
-    private static readonly SolidColorBrush[] IvoryB = Enumerable.Range(0, 33).Select(i => Frozen(Color.FromArgb((byte)Math.Min(255, i * 8), 244, 236, 214))).ToArray();
-    private static readonly Pen[] GoldP = Enumerable.Range(0, 33).Select(i => { var p = new Pen(Frozen(Color.FromArgb((byte)Math.Min(255, i * 8), 201, 170, 113)), 1); p.Freeze(); return p; }).ToArray();
+    private static SolidColorBrush[] IvoryB = BuildIvory(Color.FromRgb(244, 236, 214));
+    private static Pen[] GoldP = BuildGold(Color.FromRgb(201, 170, 113));
+
+    private static SolidColorBrush[] BuildIvory(Color c) =>
+        Enumerable.Range(0, 33).Select(i => Frozen(Color.FromArgb((byte)Math.Min(255, i * 8), c.R, c.G, c.B))).ToArray();
+    private static Pen[] BuildGold(Color c) =>
+        Enumerable.Range(0, 33).Select(i => { var p = new Pen(Frozen(Color.FromArgb((byte)Math.Min(255, i * 8), c.R, c.G, c.B)), 1); p.Freeze(); return p; }).ToArray();
+
+    /// <summary>換主題:星點、星座連線與三團星雲換色(顏色順序見 K:10~14)。</summary>
+    internal static void SetPalette(Color[] v)
+    {
+        IvoryB = BuildIvory(v[K.Star]);
+        GoldP = BuildGold(v[K.Spark]);
+        Clouds = new (Brush Fill, double X, double Y)[]
+        {
+            (Cloud(v[K.Neb0]), .18, .25),
+            (Cloud(v[K.Neb1]), .84, .40),
+            (Cloud(v[K.Neb2]), .50, .98),
+        };
+    }
     private static Brush Ivory(double a) => IvoryB[Math.Clamp((int)(a / 8), 0, 32)];
     private static Pen Gold(double a) => GoldP[Math.Clamp((int)(a / 8), 0, 32)];
 
@@ -38,7 +56,7 @@ public sealed class Starfield : FrameworkElement
         b.Freeze();
         return b;
     }
-    private static readonly (Brush Fill, double X, double Y)[] Clouds =
+    private static (Brush Fill, double X, double Y)[] Clouds =
     {
         (Cloud(Color.FromArgb(36, 70, 84, 170)), .18, .25),    // 藍紫星雲
         (Cloud(Color.FromArgb(28, 170, 120, 60)), .84, .40),   // 金色星塵

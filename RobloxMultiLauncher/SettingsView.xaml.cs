@@ -36,7 +36,7 @@ public partial class SettingsView : UserControl
         LangEn.IsChecked = s.Language == "en";
         TopSw.IsChecked = s.MainTopmost;
         IntroSw.IsChecked = s.IntroEnabled;
-        foreach (var rb in new[] { StyRandom, StyClassic, StyWarp, StyGlitch, StyRain, StyConverge })
+        foreach (var rb in new[] { StyRandom, StyClassic, StyWarp, StyGlitch, StyRain, StyConverge, StyTheme })
             rb.IsChecked = (string)rb.Tag == s.IntroStyle;
         UpdateSw.IsChecked = s.AutoCheckUpdate;
         MasterSl.Value = s.MasterVolume;

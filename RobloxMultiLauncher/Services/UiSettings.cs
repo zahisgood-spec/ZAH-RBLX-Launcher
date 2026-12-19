@@ -13,8 +13,10 @@ public sealed class UiSettings
     public string Language { get; set; } = "zh";
     /// <summary>開啟軟體時是否播放開場動畫(含開場音)。</summary>
     public bool IntroEnabled { get; set; } = true;
-    /// <summary>開場動畫風格:"random" = 每次隨機(不連續重複),或固定 "classic" / "warp" / "glitch" / "rain" / "converge"。</summary>
+    /// <summary>開場動畫風格:"random" = 每次隨機(不連續重複),"theme" = 跟隨目前主題,或固定 "classic" / "warp" / "glitch" / "rain" / "converge"。</summary>
     public string IntroStyle { get; set; } = "random";
+    /// <summary>介面主題 id(見 Themes.All),預設 "gold" = 經典金。</summary>
+    public string Theme { get; set; } = "gold";
     /// <summary>上一次隨機出現的風格,避免連續兩次一樣。</summary>
     public string LastIntro { get; set; } = "";
     /// <summary>每啟動成功一個帳號,要等這麼多秒才開下一個。</summary>
@@ -77,7 +79,8 @@ public sealed class UiSettings
     {
         CooldownSeconds = Math.Clamp(CooldownSeconds, MinCooldown, MaxCooldown);
         MaxAttempts = Math.Clamp(MaxAttempts, 1, 8);
-        if (IntroStyle != "random" && !IntroStyles.Ids.Contains(IntroStyle)) IntroStyle = "random";
+        if (IntroStyle != "random" && IntroStyle != "theme" && !IntroStyles.Ids.Contains(IntroStyle)) IntroStyle = "random";
+        if (!Themes.All.Any(t => t.Id == Theme)) Theme = "gold";
         LastIntro ??= "";
         MasterVolume = Clamp01(MasterVolume, 1.0);
         BgmVolume = Clamp01(BgmVolume, 0.55);

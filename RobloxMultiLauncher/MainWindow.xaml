@@ -1182,6 +1182,7 @@
               <local:ToolsView x:Name="ToolsPage" Visibility="Collapsed"/>
               <local:LogView x:Name="LogPage" Visibility="Collapsed"/>
               <local:SettingsView x:Name="SettingsPage" Visibility="Collapsed"/>
+              <local:ThemesView x:Name="ThemesPage" Visibility="Collapsed"/>
             </Grid>
 
             <!-- ================= 底部狀態列 ================= -->
@@ -1198,6 +1199,7 @@
                         <Button x:Name="NavTools" Style="{StaticResource NavBtn}" Content="🛠" FontFamily="Segoe UI Emoji" FontSize="18" ToolTip="工具箱" Click="OpenTools_Click"/>
                         <Button x:Name="NavLog" Style="{StaticResource NavBtn}" Content="&#xE81C;" ToolTip="啟動紀錄" Click="OpenLog_Click"/>
                         <Button x:Name="NavSettings" Style="{StaticResource NavBtn}" Content="&#xE713;" ToolTip="設定" Click="OpenSettings_Click"/>
+                        <Button x:Name="NavThemes" Style="{StaticResource NavBtn}" Content="🎨" FontFamily="Segoe UI Emoji" FontSize="18" ToolTip="主題商店" Click="OpenThemes_Click"/>
                     </StackPanel>
 </Grid>
 </Border>
