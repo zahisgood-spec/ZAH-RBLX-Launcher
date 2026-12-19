@@ -23,6 +23,11 @@ public static class Changelog
     /// <summary>由新到舊。</summary>
     public static readonly Release[] All =
     {
+        new("2.3.0", "2026-12-19", "更新日誌", "更新日誌", new[]
+{
+    New("更新日誌", "更新日誌"),
+    Fix("修正卡頓的bug", "修正卡頓的bug"),
+}),
         new("2.3.0", "2026-12-19", "主題大升級與更新日誌", "Theme overhaul & changelog", new[]
         {
             New("16 套主題各有專屬背景動態:金塵、霓虹雨、水母、櫻花雨、數字雨、餘燼、極光、螢火蟲、咖啡蒸氣⋯⋯",
