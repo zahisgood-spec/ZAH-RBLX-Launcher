@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>更新日誌產生器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js')</script>
+<style>
+  @property --c{syntax:'<color>';inherits:true;initial-value:#5fd0f0}
+  @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+
+  :root{color-scheme:dark;--bg:#05050a;--glass:rgba(20,20,30,.62);--card2:rgba(255,255,255,.045);--line:rgba(255,255,255,.09);--text:#f6f6fa;--dim:#a0a0b8;--gold:#f0c987;--gold2:#c9974a;--rose:#ff9ec0;--new:#3ddc97;--up:#5fd0f0;--fix:#ff8a3d;--bad:#ff5a6e;--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.5,.5,1);
+    --mono:"JetBrains Mono",Consolas,"Cascadia Mono",monospace;--num:"Space Grotesk","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;min-height:100vh;color:var(--text);
+    background:
+      radial-gradient(1100px 640px at 50% -12%,rgba(240,201,135,.10),transparent 62%),
+      radial-gradient(900px 600px at 100% 100%,rgba(91,63,208,.14),transparent 60%),
+      radial-gradient(700px 500px at 0% 70%,rgba(31,143,181,.08),transparent 60%),
+      var(--bg);
+    font:15px/1.65 "Noto Sans TC","Segoe UI Variable Display","Segoe UI","Microsoft JhengHei UI",system-ui,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+
+  /* ── 背景層 ── */
+  body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;opacity:.11;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+  .gridbg{position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:64px 64px;
+    -webkit-mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 0%,transparent 75%);mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 0%,transparent 75%)}
+  .orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.5;pointer-events:none;z-index:0;animation:float 22s ease-in-out infinite;will-change:transform}
+  .o1{width:520px;height:520px;background:#5b3fd0;left:-140px;top:-120px}
+  .o2{width:460px;height:460px;background:#c9974a;right:-120px;top:20%;animation-delay:-7s;animation-duration:26s;opacity:.30}
+  .o3{width:420px;height:420px;background:#1f8fb5;left:35%;bottom:-200px;animation-delay:-13s;animation-duration:30s;opacity:.26}
+  @keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(50px,-30px) scale(1.08)}66%{transform:translate(-30px,40px) scale(.95)}}
+  #dust{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .glow{position:fixed;left:0;top:0;width:640px;height:640px;border-radius:50%;z-index:0;pointer-events:none;background:radial-gradient(circle,rgba(240,201,135,.085),transparent 62%);will-change:transform}
+  @media(hover:none){.glow{display:none}}
+  .prog{position:fixed;left:0;top:0;right:0;height:2px;z-index:60;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,var(--gold2),var(--gold),var(--rose));box-shadow:0 0 12px rgba(240,201,135,.7)}
+
+  .wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:44px 22px 90px}
+
+  /* ── 標題區 ── */
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;padding-bottom:30px;margin-bottom:28px;position:relative}
+  header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(240,201,135,.5) 20%,rgba(255,255,255,.08) 60%,transparent);
+    -webkit-mask:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);mask:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+  .hd{min-width:0;flex:1 1 440px}
+  .js .hd>*{animation:hdr .9s var(--ease) both}
+  .js .hd>.badge{animation-delay:.05s}.js .hd>.sub{animation-delay:.4s}
+  @keyframes hdr{from{opacity:0;transform:translateY(12px)}}
+  .badge{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border-radius:99px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 8px 24px -10px rgba(240,201,135,.5);color:var(--gold);font-size:12.5px;font-weight:700;letter-spacing:.04em}
+  h1{margin:14px 0 8px;padding-bottom:.08em;font-size:clamp(34px,5vw,58px);line-height:1.12;font-weight:900;letter-spacing:-.015em;
+    background:linear-gradient(110deg,#fff 0%,var(--gold) 28%,var(--rose) 50%,var(--gold) 72%,#fff 100%);background-size:200% auto;
+    -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 30px rgba(240,201,135,.18));
+    animation:wipe 1.3s var(--ease) .15s both,shine 12s linear infinite}
+  @keyframes wipe{from{clip-path:inset(-10% 100% -10% 0)}to{clip-path:inset(-10% -2% -10% 0)}}
+  @keyframes shine{to{background-position:200% center}}
+  .sub{color:var(--dim);max-width:600px}
+
+  /* 右側大字:即時顯示你輸入的版本號 */
+  .hero-ver{flex:0 1 auto;font:700 clamp(56px,8.5vw,112px)/.9 var(--num);letter-spacing:-.04em;user-select:none;white-space:nowrap;animation:bob 7s ease-in-out infinite;perspective:600px}
+  @keyframes bob{50%{transform:translateY(-6px)}}
+  .dg{display:inline-block;background:linear-gradient(180deg,rgba(240,201,135,.6),rgba(240,201,135,.03) 88%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.2px rgba(240,201,135,.55)}
+  .dg.r{animation:roll .8s var(--spring) both;animation-delay:calc(var(--i) * 45ms)}
+  @keyframes roll{from{opacity:0;transform:translateY(.45em) rotateX(-70deg) scale(.85);filter:blur(6px)}}
+  @media(max-width:700px){.hero-ver{font-size:56px;order:-1;flex-basis:100%}}
+
+  .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:22px;align-items:start}
+  @media(max-width:960px){.grid{grid-template-columns:1fr}}
+  .col{display:flex;flex-direction:column;gap:22px}
+
+  /* ── 卡片 ── */
+  .card{position:relative;isolation:isolate;border:0;border-radius:22px;padding:24px;
+    background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.012) 38%),var(--glass);
+    backdrop-filter:blur(22px) saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35);
+    box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 36px 70px -30px rgba(0,0,0,.9),0 10px 24px -14px rgba(0,0,0,.65)}
+  .card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+    background:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.04) 34%,rgba(240,201,135,.05) 70%,rgba(240,201,135,.26));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+  .card::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;opacity:0;transition:opacity .4s;
+    background:radial-gradient(440px circle at var(--mx,50%) var(--my,0%),rgba(240,201,135,.115),transparent 62%)}
+  .card:hover::after{opacity:1}
+
+  .js .card,.js .steps li{opacity:0;transform:translateY(24px) scale(.985);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+  .js .card.in,.js .steps li.in{opacity:1;transform:none}
+
+  .ct{display:flex;align-items:center;gap:11px;margin:0 0 16px;font-size:17px;font-weight:700;letter-spacing:.01em}
+  .num{display:grid;place-items:center;width:28px;height:28px;border-radius:10px;background:linear-gradient(145deg,#f9e0b0,var(--gold2));color:#1a1205;font:700 14px var(--num);flex:none;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 3px rgba(120,70,10,.3),0 6px 16px -5px rgba(201,151,74,.8)}
+  .ct .copy{margin-left:auto}
+
+  label{display:block;font-size:12.5px;color:var(--dim);margin:12px 0 5px;font-weight:700;transition:color .25s}
+  .row2>div:focus-within label{color:var(--gold)}
+  input,select,textarea{width:100%;background:rgba(0,0,0,.4);color:var(--text);border:1px solid var(--line);border-radius:13px;padding:11px 14px;font:inherit;outline:none;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.35);transition:border-color .25s,box-shadow .25s,background .25s}
+  input:hover,select:hover,textarea:hover{border-color:rgba(255,255,255,.2)}
+  input:focus,select:focus,textarea:focus{border-color:var(--gold);background:rgba(0,0,0,.52);box-shadow:inset 0 2px 6px rgba(0,0,0,.35),0 0 0 3px rgba(240,201,135,.16),0 0 26px -6px rgba(240,201,135,.4)}
+  #ver{font-family:var(--num);font-weight:700;font-size:16px;letter-spacing:.02em}
+  ::placeholder{color:#5f5f75}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .warn{color:var(--bad);font-size:13px;min-height:20px;margin-top:6px}
+  .warn.shake{animation:shake .45s}
+  @keyframes shake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+
+  /* ── 版本助手 ── */
+  .verbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{display:inline-flex;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:99px;background:rgba(0,0,0,.38);border:1px solid var(--line);font-size:12.5px;color:var(--dim);box-shadow:inset 0 1px 4px rgba(0,0,0,.35);transition:border-color .25s}
+  .chip[hidden]{display:none}
+  .chip b{font:700 13px var(--num);color:var(--gold)}
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}
+  .chip.ok .dot{background:var(--new);box-shadow:0 0 10px var(--new)}
+  .chip.err .dot{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+  .chip.load .dot{background:var(--gold);animation:blink 1s ease-in-out infinite}
+  @keyframes blink{50%{opacity:.2}}
+  .chip button{width:24px;height:24px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.08);color:var(--text);font-size:14px;line-height:1;transition:background .2s}
+  .chip button:hover{background:rgba(240,201,135,.28)}
+  .chip.load button{animation:rot .8s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  .chip.last{padding-right:12px;cursor:pointer}
+  .chip.last:hover{border-color:var(--gold)}
+  .bump{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .bump .btn{padding:7px 13px;font-size:13px;display:inline-flex;gap:8px;align-items:baseline}
+  .bump .btn small{font:700 12.5px var(--num);color:var(--gold)}
+  .bump .btn:disabled{opacity:.4;pointer-events:none}
+
+  /* ── 更新項目 ── */
+  .item{--c:var(--up);position:relative;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));border:1px solid var(--line);border-left:3px solid var(--c);border-radius:15px;padding:13px;margin-bottom:12px;
+    box-shadow:-12px 0 34px -18px var(--c),inset 0 1px 0 rgba(255,255,255,.06);
+    transition:--c .4s,height .34s var(--ease),opacity .26s,margin .34s var(--ease),padding .34s var(--ease),border-width .34s,transform .3s var(--ease)}
+  .item.enter{animation:itemIn .55s var(--spring) both;animation-delay:var(--d,0s)}
+  @keyframes itemIn{from{opacity:0;transform:translateY(-12px) scale(.95)}}
+  .item.leave{height:0!important;opacity:0;margin-bottom:0;padding-top:0;padding-bottom:0;border-top-width:0;border-bottom-width:0;overflow:hidden;transform:scale(.95)}
+  .item .top{display:flex;gap:8px;margin-bottom:8px}
+  .item select{width:116px;font-weight:700;color:var(--c);transition:color .4s,border-color .25s,box-shadow .25s,background .25s;
+    appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5l5 5 5-5' fill='none' stroke='%239c9cb2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat:no-repeat;background-position:right 11px center}
+  .item select option{background:#14141d;color:var(--text)}
+  .item .del{margin-left:auto;width:auto;background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:11px;padding:0 13px;cursor:pointer;font:inherit;font-size:13px;box-shadow:none;transition:.2s}
+  .item .del:hover{color:var(--bad);border-color:var(--bad);background:rgba(255,90,110,.08);box-shadow:0 6px 18px -8px var(--bad)}
+  .item .del:active{transform:scale(.94)}
+  .item textarea{min-height:46px;resize:vertical;margin-bottom:7px}
+  .item textarea:last-child{margin-bottom:0}
+  .item.New{--c:var(--new)}.item.Up{--c:var(--up)}.item.Fix{--c:var(--fix)}
+
+  .bar{display:flex;gap:10px;flex-wrap:wrap}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .btn{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));color:var(--text);border:1px solid var(--line);border-radius:13px;padding:9px 16px;font-size:14px;font-weight:700;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07);transition:border-color .2s,color .2s,transform .25s var(--spring),box-shadow .25s}
+  .btn:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 12px 24px -12px var(--gold)}
+  .btn:active{transform:translateY(0) scale(.95)}
+  .btn.New:hover{border-color:var(--new);color:var(--new);box-shadow:0 12px 24px -12px var(--new)}
+  .btn.Up:hover{border-color:var(--up);color:var(--up);box-shadow:0 12px 24px -12px var(--up)}
+  .btn.Fix:hover{border-color:var(--fix);color:var(--fix);box-shadow:0 12px 24px -12px var(--fix)}
+
+  .copy{position:relative;overflow:hidden;background:linear-gradient(145deg,#f9e0b0,var(--gold2));color:#1a1205;border:0;border-radius:11px;padding:7px 15px;font-size:12.5px;font-weight:800;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 18px -8px rgba(201,151,74,.95);transition:transform .25s var(--spring),box-shadow .25s,background .3s}
+  .copy::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.65) 50%,transparent 70%);transform:translateX(-130%);transition:transform .7s var(--ease)}
+  .copy:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 12px 24px -8px rgba(240,201,135,.95)}
+  .copy:hover::after{transform:translateX(130%)}
+  .copy:active{transform:scale(.93)}
+  .copy.done{background:linear-gradient(145deg,#8dffd0,var(--new));animation:pop .45s var(--spring)}
+  .copy.done::after{display:none}
+  @keyframes pop{40%{transform:scale(1.14)}}
+  .rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.32);transform:scale(0);animation:rip .65s ease-out forwards;pointer-events:none}
+  @keyframes rip{to{transform:scale(1);opacity:0}}
+  .spark{position:fixed;z-index:70;width:6px;height:6px;margin:-3px;border-radius:50%;pointer-events:none;box-shadow:0 0 10px currentColor;animation:spark .75s var(--ease) forwards}
+  @keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+
+  .hint{font-size:12.5px;color:var(--dim);margin-top:11px}
+  code{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.06);padding:1px 7px;border-radius:7px;color:var(--text);font:.9em var(--mono)}
+
+  /* ── 程式碼 ── */
+  pre{margin:0;background:linear-gradient(180deg,rgba(0,0,0,.58),rgba(0,0,0,.42));border:1px solid var(--line);border-radius:15px;padding:16px;overflow:auto;font:13px/1.75 var(--mono);color:#d6e0ff;white-space:pre;
+    box-shadow:inset 0 12px 26px -14px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.04);scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+  pre::-webkit-scrollbar{height:8px;width:8px}
+  pre::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:8px}
+  .t-s{color:#f0c987}.t-k{color:#b79cff}.t-p{color:#6a6e8c}
+  .t-New{color:var(--new);font-weight:600}.t-Up{color:var(--up);font-weight:600}.t-Fix{color:var(--fix);font-weight:600}
+  .m-h{color:var(--gold);font-weight:600}.m-q{color:#7c7f9c}.m-b{color:#fff;font-weight:600}.m-li{color:var(--gold)}
+
+  /* ── 預覽 ── */
+  .seg{position:relative;margin-left:auto;display:grid;grid-template-columns:1fr 1fr;background:rgba(0,0,0,.48);border:1px solid var(--line);border-radius:11px;padding:3px;box-shadow:inset 0 2px 5px rgba(0,0,0,.4)}
+  .seg .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:8px;background:linear-gradient(145deg,#f9e0b0,var(--gold2));box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 14px -4px rgba(240,201,135,.85);transition:transform .45s var(--spring)}
+  .seg[data-on="en"] .thumb{transform:translateX(100%)}
+  .seg button{position:relative;z-index:1;min-width:52px;background:transparent;border:0;color:var(--dim);padding:4px 12px;border-radius:8px;font-size:12.5px;font-weight:700;transition:color .3s}
+  .seg button:hover{color:var(--text)}
+  .seg button.on{color:#1a1205}
+
+  .pvwrap{padding:6px}
+  .pv{position:relative;border:1.5px solid transparent;border-radius:24px;padding:24px 22px;
+    background:linear-gradient(#0b0b12,#0b0b12) padding-box,
+      conic-gradient(from var(--ang),rgba(240,201,135,.16) 0deg,rgba(240,201,135,1) 50deg,rgba(255,158,192,.8) 88deg,rgba(240,201,135,.16) 155deg,rgba(240,201,135,.16) 360deg) border-box;
+    box-shadow:0 0 60px -14px rgba(240,201,135,.4),0 30px 50px -26px rgba(0,0,0,.95);
+    transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .6s var(--ease);
+    animation:spin 8s linear infinite}
+  .pv.tilt{transition:transform .08s linear}
+  @keyframes spin{to{--ang:360deg}}
+  .pv::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(600px 170px at 50% 0%,rgba(240,201,135,.09),transparent 70%)}
+  .pv::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(380px circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.1),transparent 60%)}
+  .pvwrap:hover .pv::after{opacity:1}
+  .pv h4{margin:0;font-size:25px;font-weight:900}
+  .pv .cur{color:var(--dim);font-size:12.5px;margin:2px 0 16px}
+  .pv .rel{background:linear-gradient(180deg,#1c1c27,#15151d);border:1px solid rgba(255,255,255,.055);border-radius:17px;padding:17px 17px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 12px 24px -16px #000}
+  .pv .vh{display:flex;align-items:center;gap:10px}
+  .pv .vp{background:linear-gradient(180deg,#2c2c3b,#21212d);color:#f8e7d2;font:700 14px var(--num);padding:3px 11px;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
+  .pv .vp.pop{animation:pop .5s var(--spring)}
+  .pv .vd{color:var(--dim);font-size:12.5px}
+  .pv .vt{font-size:17px;font-weight:700;margin:8px 0 10px}
+  .pv .ch{display:grid;grid-template-columns:62px 1fr;margin-bottom:9px;font-size:13.5px;line-height:1.5}
+  .pv .tag{height:22px;width:54px;border-radius:8px;text-align:center;font-size:11.5px;font-weight:700;line-height:22px;margin-top:1px}
+  .pv .tag.New{background:rgba(61,220,151,.18);color:var(--new);box-shadow:inset 0 0 0 1px rgba(61,220,151,.2)}
+  .pv .tag.Up{background:rgba(95,208,240,.18);color:var(--up);box-shadow:inset 0 0 0 1px rgba(95,208,240,.2)}
+  .pv .tag.Fix{background:rgba(255,138,61,.18);color:var(--fix);box-shadow:inset 0 0 0 1px rgba(255,138,61,.2)}
+  .pv .empty{color:#5f5f75;padding:8px 0 14px;font-size:13.5px}
+  .rel.anim .vh,.rel.anim .vt,.rel.anim .ch,.rel.anim .empty{animation:pvIn .55s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}
+  @keyframes pvIn{from{opacity:0;transform:translateX(-10px)}}
+  .tick{animation:tick .45s var(--ease)}
+  @keyframes tick{from{opacity:0;transform:translateY(7px);filter:blur(3px)}}
+
+  /* ── 發版步驟 ── */
+  .steps{counter-reset:s;list-style:none;margin:0;padding:0}
+  .steps li{position:relative;padding:0 0 20px 46px}
+  .steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:11px;display:grid;place-items:center;font:700 14px var(--num);
+    background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid var(--line);color:var(--gold);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);transition:border-color .4s,box-shadow .4s}
+  .steps li.in::before{border-color:rgba(240,201,135,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 20px -5px rgba(240,201,135,.7)}
+  .steps li:not(:last-child)::after{content:"";position:absolute;left:15px;top:38px;bottom:4px;width:2px;border-radius:2px;
+    background:linear-gradient(180deg,rgba(255,255,255,.07) 0%,rgba(240,201,135,.95) 20%,rgba(255,255,255,.07) 42%);background-size:100% 300%;
+    transform:scaleY(0);transform-origin:top;transition:transform .8s var(--ease) .25s}
+  .steps li.in:not(:last-child)::after{transform:scaleY(1);animation:flow 3.2s linear infinite}
+  @keyframes flow{to{background-position:0 300%}}
+  .steps b{display:block;margin-bottom:2px}
+  .steps .d{color:var(--dim);font-size:13.5px}
+  .tagrow{display:flex;align-items:center;gap:10px;margin-top:8px;background:rgba(0,0,0,.48);border:1px solid var(--line);border-radius:13px;padding:8px 8px 8px 15px;font:600 15px var(--mono);color:var(--gold);box-shadow:inset 0 2px 6px rgba(0,0,0,.4)}
+  .tagrow span{flex:1}
+  .ok-note{margin-top:4px;padding:13px 15px;border-radius:15px;background:linear-gradient(180deg,rgba(61,220,151,.14),rgba(61,220,151,.07));border:1px solid rgba(61,220,151,.3);color:#b9f3d8;font-size:13.5px;box-shadow:0 12px 28px -16px rgba(61,220,151,.7)}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,40px) scale(.9);opacity:0;background:linear-gradient(145deg,#8dffd0,var(--new));color:#052014;padding:10px 22px;border-radius:99px;font-weight:800;font-size:14px;
+    box-shadow:0 16px 38px -10px rgba(61,220,151,.75),inset 0 1px 0 rgba(255,255,255,.65);transition:transform .45s var(--spring),opacity .25s;z-index:65;pointer-events:none}
+  .toast.show{transform:translate(-50%,0) scale(1);opacity:1}
+
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}
+    #dust,.glow{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+<div class="gridbg"></div>
+<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+<canvas id="dust"></canvas>
+<div class="glow" id="glow"></div>
+<div class="wrap">
+  <header>
+    <div class="hd">
+      <span class="badge">✨ 展-RBLX 多開器 · 更新日誌工具</span>
+      <h1>更新日誌產生器</h1>
+      <div class="sub">填版本、日期、改了什麼,右邊即時生成程式碼、軟體內的預覽畫面,以及不用 git 的發版步驟。</div>
+    </div>
+    <div class="hero-ver" id="heroVer" aria-hidden="true"></div>
+  </header>
+
+  <div class="grid">
+    <!-- 左:表單 -->
+    <div class="col">
+      <div class="card">
+        <div class="ct"><span class="num">1</span>這次更新</div>
+        <div class="row2">
+          <div><label>新版本號(不含 v)</label><input id="ver" placeholder="2.3.1" inputmode="decimal"></div>
+          <div><label>日期</label><input id="date" type="date"></div>
+        </div>
+        <div class="row2">
+          <div><label>標題(中文)</label><input id="tzh" placeholder="修正與小改進"></div>
+          <div><label>標題(英文,可留空)</label><input id="ten" placeholder="Fixes &amp; tweaks"></div>
+        </div>
+        <div class="verbar">
+          <span class="chip load" id="chipGh"><i class="dot"></i><span id="ghText">讀取 GitHub 最新版…</span><button type="button" id="ghRefresh" title="重新讀取" aria-label="重新讀取">↻</button></span>
+          <span class="chip last" id="chipLast" hidden title="點一下填入"><span>上次產生</span><b id="lastText"></b></span>
+        </div>
+        <div class="bump">
+          <button type="button" class="btn" data-bump="patch" disabled>小修 <small>—</small></button>
+          <button type="button" class="btn" data-bump="minor" disabled>新功能 <small>—</small></button>
+          <button type="button" class="btn" data-bump="major" disabled>大改版 <small>—</small></button>
+        </div>
+        <div class="warn" id="warn"></div>
+        <div class="hint">版本號是「這次要發的新版」,要比 GitHub Releases 上最新一版大。例如目前最新是 <code>v2.2.7</code>,就填 <code>2.2.8</code> 或 <code>2.3.0</code>。</div>
+      </div>
+
+      <div class="card">
+        <div class="ct"><span class="num">2</span>更新內容</div>
+        <div id="items"></div>
+        <div class="bar">
+          <button class="btn New" data-add="New">＋ 新增</button>
+          <button class="btn Up" data-add="Up">＋ 改進</button>
+          <button class="btn Fix" data-add="Fix">＋ 修正</button>
+          <button class="btn" id="reset" style="margin-left:auto">清空重寫</button>
+        </div>
+        <div class="hint">英文欄留空時,會直接用中文當英文顯示。內容自動存在這台電腦的瀏覽器,關掉再開還在。</div>
+      </div>
+    </div>
+
+    <!-- 右:輸出 -->
+    <div class="col">
+      <div class="card">
+        <div class="ct"><span class="num">3</span>軟體內預覽
+          <div class="seg" id="seg" data-on="zh"><span class="thumb"></span><button class="on" data-lang="zh">中文</button><button data-lang="en">EN</button></div></div>
+        <div class="pvwrap" id="pvwrap">
+          <div class="pv" id="pv">
+            <h4 id="pvTitle">✨ 更新內容</h4>
+            <div class="cur" id="pvCur"></div>
+            <div class="rel" id="pvRel"></div>
+          </div>
+        </div>
+        <div class="hint">使用者更新後第一次開啟,看到的就是這個樣子(實際會套用他選的主題顏色)。</div>
+      </div>
+
+      <div class="card">
+        <div class="ct"><span class="num">4</span>程式碼:貼進 Changelog.cs <button class="copy" data-copy="cs">複製</button></div>
+        <pre id="cs"></pre>
+        <div class="hint">貼在 <code>public static readonly Release[] All =</code> 底下那個 <code>{</code> 的<b>後面一行</b>(放最前面,最新的在最上面)。</div>
+      </div>
+
+      <div class="card">
+        <div class="ct"><span class="num">5</span>不用 git 發版</div>
+        <ol class="steps">
+          <li><b>在 GitHub 網頁上改檔案</b>
+            <div class="d">打開你的 repo → <code>RobloxMultiLauncher</code> → <code>Services</code> → <code>Changelog.cs</code> → 點右上角 ✏️ 鉛筆。把上面第 4 步複製的程式碼貼進去,按右上角 <b>Commit changes</b> → <b>Commit changes</b>。</div></li>
+          <li><b>手動執行 Release</b>
+            <div class="d">repo 上方點 <b>Actions</b> → 左邊選 <b>Release</b> → 右邊 <b>Run workflow</b>,把下面這個 tag 貼到欄位,再按綠色的 <b>Run workflow</b>。</div>
+            <div class="tagrow"><span id="tag">v0.0.0</span><button class="copy" data-copy="tag">複製</button></div></li>
+          <li><b>等它跑完</b>
+            <div class="d">約幾分鐘。完成後 <b>Releases</b> 頁面會出現新版本和安裝檔,使用者就能更新了。</div></li>
+          <li><b>(選用)讓更新提示也有說明</b>
+            <div class="d">到那個 Release 按 ✏️ 編輯,把下面的說明貼進去,舊版使用者看到「發現新版本」時就能讀到。</div>
+            <pre id="md" style="margin-top:8px"></pre>
+            <div style="margin-top:8px"><button class="copy" data-copy="md">複製 Release 說明</button></div></li>
+        </ol>
+        <div class="ok-note">不用安裝 git、不用打指令,全部在瀏覽器完成。</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast">已複製 ✓</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const KIND = {New:{zh:'新增',en:'New',fn:'New'}, Up:{zh:'改進',en:'Improved',fn:'Up'}, Fix:{zh:'修正',en:'Fixed',fn:'Fix'}};
+const KEY = 'changelog-generator-v2';
+const REDUCED = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let items = [], lang = 'zh';
+
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const esc=s=>s.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\r?\n/g,' ').trim();
+const h=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const retrigger=(el,cls)=>{el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);};
+
+/* 語法上色(只加 span,複製出來仍是純文字) */
+function hlCs(src){
+  return src.replace(/("(?:[^"\\]|\\.)*")|\b(new)\b|\b(New|Up|Fix)\b(?=\()|([{}()\[\],])/g,
+    (m,s,kw,fn,p)=> s?`<span class="t-s">${h(s)}</span>`
+      : kw?`<span class="t-k">${m}</span>`
+      : fn?`<span class="t-${fn}">${m}</span>`
+      : `<span class="t-p">${m}</span>`);
+}
+function hlMd(src){
+  return src.split('\n').map(l=>{
+    if(l.startsWith('## ')) return `<span class="m-h">${h(l)}</span>`;
+    if(l.startsWith('> ')) return `<span class="m-q">${h(l)}</span>`;
+    if(/^\*\*.*\*\*$/.test(l)) return `<span class="m-b">${h(l)}</span>`;
+    if(l.startsWith('- ')) return `<span class="m-li">-</span>${h(l.slice(1))}`;
+    return h(l);
+  }).join('\n');
+}
+
+/* 右上角大版本號:有變的那一位會翻滾進來 */
+function setHero(t){
+  const box=$('#heroVer'), prev=box.dataset.v||'';
+  if(prev===t)return; box.dataset.v=t;
+  box.innerHTML=[...t].map((c,i)=>`<span class="dg${(!prev||c!==prev[i])?' r':''}" style="--i:${i}">${h(c)}</span>`).join('');
+}
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify({ver:$('#ver').value,date:$('#date').value,tzh:$('#tzh').value,ten:$('#ten').value,items}));}catch(e){}}
+function load(){
+  try{const d=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(d){$('#ver').value=d.ver||'';$('#date').value=d.date||today();$('#tzh').value=d.tzh||'';$('#ten').value=d.ten||'';items=d.items||[];return;}}catch(e){}
+  $('#date').value=today();
+}
+
+/* 更新項目 */
+function makeItem(it,enter,delay){
+  const el=document.createElement('div'); el.className='item '+it.k+(enter?' enter':'');
+  if(enter&&delay)el.style.setProperty('--d',delay+'ms');
+  el.innerHTML=`<div class="top">
+      <select>${Object.keys(KIND).map(k=>`<option value="${k}" ${k===it.k?'selected':''}>${KIND[k].zh}</option>`).join('')}</select>
+      <button class="del">刪除</button></div>
+    <textarea placeholder="中文:改了什麼"></textarea>
+    <textarea placeholder="English(可留空)"></textarea>`;
+  const [zh,en]=el.querySelectorAll('textarea'); zh.value=it.zh; en.value=it.en;
+  const sel=el.querySelector('select');
+  sel.onchange=()=>{it.k=sel.value;el.classList.remove('New','Up','Fix');el.classList.add(it.k);update();};
+  zh.oninput=()=>{it.zh=zh.value;update();};
+  en.oninput=()=>{it.en=en.value;update();};
+  el.querySelector('.del').onclick=()=>{
+    if(el.classList.contains('leave'))return;
+    const i=items.indexOf(it); if(i>-1)items.splice(i,1);
+    el.classList.remove('enter');
+    el.style.height=el.offsetHeight+'px'; void el.offsetHeight;
+    el.classList.add('leave');
+    setTimeout(()=>el.remove(),380);
+    update();
+  };
+  return el;
+}
+function renderItems(animate){
+  const box=$('#items'); box.innerHTML='';
+  items.forEach((it,i)=>box.appendChild(makeItem(it,animate,i*70)));
+}
+
+/* 主更新 */
+let lastVer=null,lastCount=-1,lastLang='zh',warnOn=false;
+function update(){
+  const ver=$('#ver').value.trim(), date=$('#date').value||today(), tzh=$('#tzh').value.trim(), ten=$('#ten').value.trim();
+  const valid=items.filter(x=>x.zh.trim());
+  let msg = ver && !/^\d+\.\d+\.\d+$/.test(ver) ? '版本號格式要像 2.3.1(三個數字用點隔開,不要加 v)' : '';
+  if(!msg&&ver){const v=parseV(ver),g=parseV(ghLatest); if(v&&g&&cmpV(v,g)<=0)msg=`版本號要比 GitHub 最新版 v${ghLatest} 還大`;}
+  const w=$('#warn'); w.textContent=msg; if(msg&&!warnOn)retrigger(w,'shake'); warnOn=!!msg;
+
+  const lines=valid.map(x=>`    ${KIND[x.k].fn}("${esc(x.zh)}", "${esc(x.en.trim()||x.zh)}"),`);
+  $('#cs').innerHTML=hlCs(`new("${esc(ver||'0.0.0')}", "${date}", "${esc(tzh||'(標題)')}", "${esc(ten||tzh||'(Title)')}", new[]\n{\n${lines.join('\n')}\n}),`);
+
+  const tagText='v'+(ver||'0.0.0'), tagEl=$('#tag');
+  if(tagEl.textContent!==tagText){tagEl.textContent=tagText;retrigger(tagEl,'tick');}
+  setHero(tagText);
+
+  const md=[`## ${tagText}${tzh?' — '+tzh:''}`,'',`> ${date}`,''];
+  for(const k of ['New','Up','Fix']){const g=valid.filter(x=>x.k===k); if(!g.length)continue;
+    md.push(`**${KIND[k].zh}**`); g.forEach(x=>md.push(`- ${x.zh.trim().replace(/\r?\n/g,' ')}`)); md.push('');}
+  $('#md').innerHTML=hlMd(md.join('\n').trim());
+
+  const en=lang==='en';
+  const langChanged=lang!==lastLang, countChanged=valid.length!==lastCount, verPop=lastVer!==null&&ver!==lastVer;
+  const pvT=$('#pvTitle'), pvC=$('#pvCur');
+  pvT.textContent=en?"✨ What's New":'✨ 更新內容';
+  pvC.textContent=(en?'Updated to v':'已更新到 v')+(ver||'0.0.0');
+  if(langChanged){retrigger(pvT,'tick');retrigger(pvC,'tick');}
+  const title=en?(ten||tzh):(tzh||ten);
+  const rel=$('#pvRel');
+  rel.classList.toggle('anim',langChanged||countChanged);
+  rel.innerHTML=`<div class="vh" style="--i:0"><span class="vp${verPop?' pop':''}">v${h(ver||'0.0.0')}</span><span class="vd">${h(date)}</span></div>`
+    +(title?`<div class="vt" style="--i:1">${h(title)}</div>`:'<div class="vt" style="--i:1;color:#5f5f75">(標題)</div>')
+    +(valid.length?valid.map((x,i)=>`<div class="ch" style="--i:${i+2}"><div class="tag ${x.k}">${KIND[x.k][en?'en':'zh']}</div><div>${h(en?(x.en.trim()||x.zh):x.zh)}</div></div>`).join('')
+      :'<div class="empty" style="--i:2">在左邊加一條更新內容,這裡會即時出現。</div>');
+  lastVer=ver; lastCount=valid.length; lastLang=lang;
+  save();
+}
+
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
+  const it={k:b.dataset.add,zh:'',en:''}; items.push(it);
+  const el=makeItem(it,true); $('#items').appendChild(el); update();
+  el.scrollIntoView({block:'nearest',behavior:'smooth'});
+  el.querySelector('textarea').focus({preventScroll:true});
+});
+$('#reset').onclick=()=>{if(!confirm('清空全部內容重新開始?'))return;items=[{k:'New',zh:'',en:''}];['ver','tzh','ten'].forEach(i=>$('#'+i).value='');$('#date').value=today();renderItems(true);autoFill(false);update();};
+['ver','date','tzh','ten'].forEach(i=>$('#'+i).addEventListener('input',update));
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{
+  lang=b.dataset.lang; $('#seg').dataset.on=lang;
+  document.querySelectorAll('[data-lang]').forEach(x=>x.classList.toggle('on',x===b));
+  update();
+});
+
+/* 複製 + 火花 */
+function burst(b){
+  const r=b.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  for(let i=0;i<14;i++){
+    const s=document.createElement('i'),a=Math.PI*2*i/14+Math.random()*.4,d=36+Math.random()*34,col=i%2?'#f0c987':'#7dffc4';
+    s.className='spark'; s.style.cssText=`left:${cx}px;top:${cy}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;background:${col};color:${col}`;
+    document.body.appendChild(s); setTimeout(()=>s.remove(),850);
+  }
+}
+const timers=new WeakMap(); let tt;
+document.querySelectorAll('[data-copy]').forEach(b=>{
+  b.dataset.label=b.textContent;
+  b.onclick=async()=>{
+    const el=$('#'+b.dataset.copy), text=el.textContent;
+    try{await navigator.clipboard.writeText(text);}catch(e){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');s.removeAllRanges();}
+    b.textContent='已複製 ✓'; retrigger(b,'done');
+    if(['cs','tag','md'].includes(b.dataset.copy))markGenerated();
+    if(!REDUCED)burst(b);
+    $('#toast').classList.add('show');
+    clearTimeout(timers.get(b)); clearTimeout(tt);
+    timers.set(b,setTimeout(()=>{b.textContent=b.dataset.label;b.classList.remove('done');},1400));
+    tt=setTimeout(()=>$('#toast').classList.remove('show'),1400);
+  };
+});
+
+/* 按鈕水波 */
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest&&e.target.closest('.btn,.copy'); if(!b||REDUCED)return;
+  const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,s=document.createElement('span');
+  s.className='rip'; s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;
+  b.appendChild(s); setTimeout(()=>s.remove(),700);
+});
+
+/* 卡片聚光 */
+document.addEventListener('pointermove',e=>{
+  const c=e.target.closest&&e.target.closest('.card'); if(!c)return;
+  const r=c.getBoundingClientRect();
+  c.style.setProperty('--mx',(e.clientX-r.left)+'px');
+  c.style.setProperty('--my',(e.clientY-r.top)+'px');
+},{passive:true});
+
+/* 預覽卡 3D 傾斜 + 反光 */
+(function(){
+  const wrap=$('#pvwrap'),pv=$('#pv'); if(REDUCED)return;
+  wrap.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch')return;
+    const r=wrap.getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;
+    pv.style.setProperty('--ry',((px-.5)*9).toFixed(2)+'deg');
+    pv.style.setProperty('--rx',((.5-py)*7).toFixed(2)+'deg');
+    pv.style.setProperty('--gx',(px*100)+'%'); pv.style.setProperty('--gy',(py*100)+'%');
+    pv.classList.add('tilt');
+  });
+  wrap.addEventListener('pointerleave',()=>{pv.style.setProperty('--rx','0deg');pv.style.setProperty('--ry','0deg');pv.classList.remove('tilt');});
+})();
+
+/* 捲動進度條 */
+const prog=$('#prog');
+addEventListener('scroll',()=>{const m=document.documentElement.scrollHeight-innerHeight;prog.style.transform=`scaleX(${m>0?Math.min(1,scrollY/m):0})`},{passive:true});
+
+/* 金色微塵 + 跟隨游標的光 */
+if(!REDUCED){
+  const c=$('#dust'),x=c.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2);let W,H;
+  const size=()=>{W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;c.style.width=W+'px';c.style.height=H+'px';x.setTransform(dpr,0,0,dpr,0,0);};
+  size(); addEventListener('resize',size);
+  const N=innerWidth<700?24:52,P=[];
+  for(let i=0;i<N;i++)P.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.5+.4,vy:-(Math.random()*.2+.05),vx:(Math.random()-.5)*.08,a:Math.random()*.5+.15,t:Math.random()*6.28});
+  const glow=$('#glow');let gx=innerWidth/2,gy=220,tx=gx,ty=gy;
+  addEventListener('pointermove',e=>{tx=e.clientX;ty=e.clientY},{passive:true});
+  (function loop(){
+    x.clearRect(0,0,W,H);
+    for(const p of P){
+      p.t+=.01;p.x+=p.vx+Math.sin(p.t)*.12;p.y+=p.vy;
+      if(p.y<-6){p.y=H+6;p.x=Math.random()*W;}
+      const a=p.a*(.6+.4*Math.sin(p.t*2));
+      x.fillStyle=`rgba(240,201,135,${a*.25})`;x.beginPath();x.arc(p.x,p.y,p.r*3,0,6.283);x.fill();
+      x.fillStyle=`rgba(255,226,170,${a})`;x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fill();
+    }
+    gx+=(tx-gx)*.08;gy+=(ty-gy)*.08;glow.style.transform=`translate(${gx-320}px,${gy-320}px)`;
+    requestAnimationFrame(loop);
+  })();
+}
+
+/* 捲到才進場 */
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
+  let n=0;
+  es.forEach(e=>{ if(e.isIntersecting){const t=e.target; t.style.transitionDelay=(n++*90)+'ms'; t.classList.add('in'); io.unobserve(t); setTimeout(()=>t.style.transitionDelay='',1300);} });
+},{threshold:.1,rootMargin:'0px 0px -5% 0px'}):null;
+document.querySelectorAll('.card,.steps li').forEach(el=>io?io.observe(el):el.classList.add('in'));
+
+/* ── 版本助手:讀 GitHub 最新版、一鍵加版號、記住上次產生的版本 ── */
+const REPO='zahisgood-spec/ZAH-RBLX-Launcher', GH_KEY='changelog-gh-latest', LAST_KEY='changelog-last-generated';
+const parseV=s=>{const m=/^v?(\d+)\.(\d+)\.(\d+)/.exec(String(s||'').trim());return m?[+m[1],+m[2],+m[3]]:null;};
+const cmpV=(a,b)=>{for(let i=0;i<3;i++)if(a[i]!==b[i])return a[i]-b[i];return 0;};
+const fmtV=a=>a.join('.');
+let ghLatest=null, lastGen=null;
+try{const g=localStorage.getItem(GH_KEY);if(g&&parseV(g))ghLatest=g;}catch(e){}
+try{const l=localStorage.getItem(LAST_KEY);if(l&&parseV(l))lastGen=l;}catch(e){}
+const baseV=()=>parseV(ghLatest)||parseV(lastGen);
+const bumpOf=(b,k)=>{const n=[...b];if(k==='major'){n[0]++;n[1]=0;n[2]=0;}else if(k==='minor'){n[1]++;n[2]=0;}else n[2]++;return fmtV(n);};
+
+function renderBump(){
+  const b=baseV();
+  document.querySelectorAll('[data-bump]').forEach(btn=>{
+    const s=btn.querySelector('small');
+    if(!b){btn.disabled=true;btn.dataset.next='';s.textContent='—';return;}
+    const next=bumpOf(b,btn.dataset.bump); btn.dataset.next=next; s.textContent=next; btn.disabled=false;
+  });
+}
+function setVer(v){const el=$('#ver');el.value=v;retrigger(el,'tick');update();}
+function autoFill(overwriteStale){
+  const b=baseV(); if(!b)return;
+  const raw=$('#ver').value.trim(), cur=parseV(raw);
+  if(!raw||(overwriteStale&&cur&&cmpV(cur,b)<=0))setVer(bumpOf(b,'patch'));
+}
+document.querySelectorAll('[data-bump]').forEach(btn=>btn.addEventListener('click',()=>{if(btn.dataset.next)setVer(btn.dataset.next);}));
+
+function renderLast(){
+  const c=$('#chipLast'); if(!lastGen){c.hidden=true;return;}
+  c.hidden=false; $('#lastText').textContent='v'+lastGen;
+}
+$('#chipLast').onclick=()=>{if(lastGen)setVer(lastGen);};
+function markGenerated(){
+  const v=$('#ver').value.trim(); if(!/^\d+\.\d+\.\d+$/.test(v))return;
+  lastGen=v; try{localStorage.setItem(LAST_KEY,v);}catch(e){}
+  renderLast(); renderBump();
+}
+
+function setGh(state,html){const c=$('#chipGh');c.className='chip '+state;$('#ghText').innerHTML=html;}
+async function fetchLatest(auto){
+  setGh('load','讀取 GitHub 最新版…');
+  let note='';
+  try{
+    const api=`https://api.github.com/repos/${REPO}`, hd={headers:{Accept:'application/vnd.github+json'}};
+    let best=null;
+    const pick=v=>{if(v&&(!best||cmpV(v,best)>0))best=v;};
+    const r=await fetch(`${api}/releases?per_page=30`,hd);
+    if(r.status===403||r.status===429)throw new Error('limit');
+    if(r.ok){for(const x of await r.json()){if(!x.draft)pick(parseV(x.tag_name));}}
+    else if(r.status!==404)throw new Error('http');
+    if(!best){
+      const t=await fetch(`${api}/tags?per_page=30`,hd);
+      if(t.ok){for(const x of await t.json())pick(parseV(x.name));}
+    }
+    if(!best)throw new Error('none');
+    ghLatest=fmtV(best); try{localStorage.setItem(GH_KEY,ghLatest);}catch(e){}
+    setGh('ok',`GitHub 最新版 <b>v${ghLatest}</b>`);
+  }catch(e){
+    note=e.message==='limit'?'GitHub 暫時限流,稍後再按 ↻':e.message==='none'?'GitHub 上還沒有 Release':'連不上 GitHub';
+    setGh('err',ghLatest?`${note} · 用快取 <b>v${ghLatest}</b>`:note);
+  }
+  renderBump(); autoFill(auto); update();
+}
+$('#ghRefresh').onclick=()=>fetchLatest(false);
+
+load(); if(!items.length) items=[{k:'New',zh:'',en:''}];
+renderItems(true); renderLast(); renderBump(); update(); fetchLatest(true);
+</script>
+</body>
+</html>
