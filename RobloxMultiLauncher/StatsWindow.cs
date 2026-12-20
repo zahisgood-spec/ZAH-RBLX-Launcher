@@ -50,7 +50,7 @@ public sealed class StatsWindow : Window
         };
         clear.Click += (_, _) =>
         {
-            if (MessageBox.Show(this,
+            if (MessageBox.Show(
                     L("要清除所有使用統計嗎?\n(目前還在運行的客戶端會繼續計算到結束。)", "Clear all usage statistics?\n(Clients running right now keep counting until they end.)"),
                     L("清除統計", "Clear statistics"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             StatsStore.Clear();
