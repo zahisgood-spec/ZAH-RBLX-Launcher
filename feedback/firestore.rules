@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 把管理員的 UID 貼進來(Authentication → 使用者 → 使用者 UID)
+    function isAdmin() { return request.auth != null && request.auth.uid in ['4MaysSu9kqTpfScldx0uJUF7WRA3']; }
+
+    function valid() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['type','message','contact','version','status','starred','note','ua','createdAt'])
+        && d.keys().hasAll(['type','message','contact','version','status','starred','note','ua','createdAt'])
+        && d.type in ['bug','feature','ui','other']
+        && d.message is string && d.message.size() >= 5 && d.message.size() <= 2000
+        && d.contact is string && d.contact.size() <= 100
+        && d.version is string && d.version.size() <= 30
+        && d.ua is string && d.ua.size() <= 300
+        && d.status == 'new' && d.starred == false && d.note == ''
+        && d.createdAt == request.time;
+    }
+
+    match /feedback/{id} {
+      allow create: if valid();                 // 任何人只能「新增」,且格式要對
+      allow read, update, delete: if isAdmin(); // 只有你能看、改、刪
+    }
+  }
+}

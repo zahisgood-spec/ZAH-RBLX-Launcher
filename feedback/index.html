@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>意見箱 | 展-RBLX多開器</title><link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/cosmos.css">
+<style>
+main{max-width:620px;margin:0 auto;padding:max(48px,env(safe-area-inset-top)) 20px 60px}
+.hero{text-align:center;margin-bottom:28px}
+.hero img{width:84px;height:84px;border-radius:22px;box-shadow:0 12px 40px color-mix(in srgb,var(--a) 50%,transparent)}
+.hero h1{font-size:34px;margin:18px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips input{position:absolute;opacity:0;width:0}
+.chips span{display:block;padding:9px 16px;border-radius:15px;border:1px solid var(--line);background:var(--input);cursor:pointer;font-weight:600;font-size:14px;transition:transform .35s var(--spring),background .25s}
+.chips input:checked+span{background:linear-gradient(135deg,var(--a),var(--b));border-color:transparent;transform:scale(1.06)}
+.chips input:focus-visible+span{box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 40%,transparent)}
+.row2{display:grid;grid-template-columns:1fr 150px;gap:14px}
+@media(max-width:520px){.row2{grid-template-columns:1fr}}
+.cnt{text-align:right;font-size:12px;color:var(--dim);margin-top:4px}
+.hp{position:absolute;left:-9999px}
+#go{width:100%;margin-top:24px;padding:15px}
+.ok{text-align:center;padding:30px 0 10px;display:none}
+.ok svg{width:96px;height:96px;animation:star 1s var(--spring)}
+@keyframes star{from{opacity:0;transform:scale(.2) rotate(-120deg)}}
+.ok h2{font-size:26px;margin:14px 0 6px}
+.code{display:inline-block;margin:14px 0 22px;padding:6px 16px;border-radius:12px;background:var(--input);border:1px solid var(--line);font-weight:700;letter-spacing:.12em}
+.done form{display:none}.done .ok{display:block}
+</style></head><body>
+<canvas id="sky"></canvas>
+<main class="z">
+<header class="hero rise"><img src="assets/logo.png" alt="展">
+<h1 class="title">意見箱</h1><p class="dim">展-RBLX多開器。哪裡難用、缺什麼功能、遇到什麼錯誤,都寫在這裡。</p></header>
+<section class="card rise" style="--i:2" id="box">
+<form id="f" novalidate>
+<label class="f" style="margin-top:0">想說的是</label>
+<div class="chips">
+<label><input type="radio" name="t" value="feature" checked><span>功能建議</span></label>
+<label><input type="radio" name="t" value="bug"><span>錯誤回報</span></label>
+<label><input type="radio" name="t" value="ui"><span>介面體驗</span></label>
+<label><input type="radio" name="t" value="other"><span>其他</span></label></div>
+<label class="f" for="m">內容</label>
+<textarea id="m" maxlength="2000" placeholder="越具體越好。回報錯誤的話,寫下你按了什麼、看到什麼。"></textarea>
+<div class="cnt"><span id="n">0</span> / 2000</div>
+<div class="row2"><div><label class="f" for="c">聯絡方式(選填)</label><input id="c" maxlength="100" placeholder="Discord 或 Email,想收到回覆再填"></div>
+<div><label class="f" for="v">軟體版本</label><input id="v" maxlength="30" placeholder="1.3.0"></div></div>
+<input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="btn pri" id="go" type="submit">送出意見</button>
+</form>
+<div class="ok" role="status">
+<svg viewBox="0 0 100 100"><path d="M50 4 58 42 96 50 58 58 50 96 42 58 4 50 42 42Z" fill="#F8E7D2"/></svg>
+<h2 class="title">收到了,謝謝你</h2><p class="dim">我會看過每一則。</p>
+<div class="code" id="id"></div><br><button class="btn" id="again">再寫一則</button></div>
+</section></main>
+<script src="firebase-config.js"></script><script src="assets/cosmos.js"></script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getFirestore,collection,addDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const $=s=>document.querySelector(s),db=getFirestore(initializeApp(window.ZAH_FIREBASE));
+$('#v').value=(new URLSearchParams(location.search).get('v')||'').slice(0,30);
+$('#m').oninput=e=>$('#n').textContent=e.target.value.length;
+$('#again').onclick=()=>{$('#box').classList.remove('done');$('#m').value='';$('#n').textContent=0;$('#m').focus()};
+$('#f').onsubmit=async e=>{
+ e.preventDefault();
+ const msg=$('#m').value.trim();
+ if(msg.length<5)return ZAH.toast('內容至少要 5 個字','bad');
+ if($('#hp').value)return;
+ if(window.ZAH_FIREBASE.apiKey.startsWith('YOUR'))return ZAH.toast('還沒填 firebase-config.js','bad');
+ const wait=60000-(Date.now()-(+localStorage.getItem('zah_last')||0));
+ if(wait>0)return ZAH.toast(`剛送出過,請 ${Math.ceil(wait/1000)} 秒後再送`,'bad');
+ const b=$('#go');b.disabled=true;b.textContent='送出中…';
+ try{
+  const r=await addDoc(collection(db,'feedback'),{type:document.querySelector('[name=t]:checked').value,message:msg,contact:$('#c').value.trim(),version:$('#v').value.trim(),status:'new',starred:false,note:'',ua:navigator.userAgent.slice(0,300),createdAt:serverTimestamp()});
+  localStorage.setItem('zah_last',Date.now());
+  $('#id').textContent='#'+r.id.slice(0,6).toUpperCase();
+  $('#box').classList.add('done');ZAH.warp();
+ }catch(err){console.error(err);ZAH.toast(err.code=='permission-denied'?'送出被拒絕,請確認內容格式':'送出失敗,請稍後再試','bad')}
+ b.disabled=false;b.textContent='送出意見';
+};
+</script></body></html>
