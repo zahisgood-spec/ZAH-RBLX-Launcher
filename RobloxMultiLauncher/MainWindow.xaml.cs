@@ -364,6 +364,19 @@ public partial class MainWindow : Window
         AudioHint.BeginAnimation(OpacityProperty, fade);
     }
 
+    private const string FeedbackUrl = "https://zahisgood-spec.github.io/ZAH-RBLX-Launcher/feedback/";
+
+    private void Feedback_Click(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo(FeedbackUrl) { UseShellExecute = true }); }
+        catch
+        {
+            try { Clipboard.SetText(FeedbackUrl); } catch { }
+            MessageBox.Show(Loc.T("無法自動開啟瀏覽器,網址已複製到剪貼簿,請自己貼到瀏覽器開啟。") + "\n" + FeedbackUrl,
+                            Loc.T("意見箱"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private void AudioBtn_Click(object sender, RoutedEventArgs e)
     {
         HideAudioHint();

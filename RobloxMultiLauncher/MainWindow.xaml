@@ -123,6 +123,88 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- 意見箱:固定金色(不隨主題變),旋轉流光金框 + 呼吸光暈,比旁邊的按鈕更醒目 -->
+        <Style x:Key="FeedbackPill" TargetType="Button">
+            <Setter Property="Foreground" Value="#FFFFF1C2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform><ScaleTransform x:Name="Sc" ScaleX="1" ScaleY="1"/></Grid.RenderTransform>
+                            <Border x:Name="Glow" Margin="-4" CornerRadius="22" BorderBrush="#FFFFD76A" BorderThickness="2" Opacity="0.25" IsHitTestVisible="False">
+                                <Border.Effect><DropShadowEffect Color="#FFFFC933" BlurRadius="20" ShadowDepth="0" Opacity="0.9"/></Border.Effect>
+                            </Border>
+                            <Border x:Name="Bd" Height="36" Padding="14,0,16,0" CornerRadius="18" BorderThickness="2">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#FF5A4210" Offset="0"/>
+                                        <GradientStop Color="#FF2B1F08" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Border.BorderBrush>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <LinearGradientBrush.RelativeTransform>
+                                            <RotateTransform x:Name="Spin" CenterX="0.5" CenterY="0.5" Angle="0"/>
+                                        </LinearGradientBrush.RelativeTransform>
+                                        <GradientStop Color="#FF7A5A14" Offset="0"/>
+                                        <GradientStop Color="#FFFFD76A" Offset="0.25"/>
+                                        <GradientStop Color="#FFFFFBE0" Offset="0.5"/>
+                                        <GradientStop Color="#FFFFD76A" Offset="0.75"/>
+                                        <GradientStop Color="#FF7A5A14" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.BorderBrush>
+                                <Grid>
+                                    <Border Margin="-12,-1,-14,10" CornerRadius="16" IsHitTestVisible="False">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                <GradientStop Color="#33FFFFFF" Offset="0"/>
+                                                <GradientStop Color="#00FFFFFF" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                    </Border>
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Spin" Storyboard.TargetProperty="Angle" From="0" To="360" Duration="0:0:3" RepeatBehavior="Forever"/>
+                                        <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" From="0.12" To="0.85" Duration="0:0:1.2" AutoReverse="True" RepeatBehavior="Forever"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="White"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1.08" Duration="0:0:0.12"/>
+                                            <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1.08" Duration="0:0:0.12"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/>
+                                            <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <LinearGradientBrush x:Key="SideGlass" StartPoint="0,0" EndPoint="0,1">
             <GradientStop Color="#EE2E2E33" Offset="0"/>
             <GradientStop Color="#EE111113" Offset="1"/>
@@ -387,6 +469,12 @@
                     
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <Button x:Name="FeedbackBtn" Style="{StaticResource FeedbackPill}" Margin="0,0,12,0" ToolTip="意見箱:告訴我你的想法或回報問題" Click="Feedback_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="💬" FontFamily="Segoe UI Emoji" FontSize="15" VerticalAlignment="Center"/>
+                            <TextBlock Text="意見箱" FontSize="13" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="AudioBtn" Style="{StaticResource AudioPill}" Margin="0,0,10,0" ToolTip="音效與音樂設定" Click="AudioBtn_Click"
                             RenderTransformOrigin="0.5,0.5">
                         <StackPanel Orientation="Horizontal">
