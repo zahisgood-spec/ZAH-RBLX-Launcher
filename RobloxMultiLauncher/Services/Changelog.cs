@@ -23,11 +23,35 @@ public static class Changelog
     /// <summary>由新到舊。</summary>
     public static readonly Release[] All =
     {
-        new("2.3.0", "2026-12-19", "更新日誌", "更新日誌", new[]
-{
-    New("更新日誌", "更新日誌"),
-    Fix("修正卡頓的bug", "修正卡頓的bug"),
-}),
+        new("2.6.0", "2026-12-20", "掉線通知、定時啟動、使用統計", "Drop alerts, scheduled launch & usage stats", new[]
+        {
+            New("新增「掉線通知」:客戶端不是在本軟體關掉就消失了,會記一次掉線並通知你。多開器在背景或縮小時,螢幕右下角會跳出桌面通知(點一下回到多開器)並閃爍工作列;自動重連成功或放棄也會通知。設定頁可以關閉。",
+                "New drop alerts: when a client disappears without being closed in the app, it's logged as a drop and you're notified. While the launcher is in the background or minimized, a popup appears at the bottom-right of the screen (click it to come back) and the taskbar icon flashes. Auto-reconnect success or failure is announced too. Can be turned off in Settings."),
+            New("啟動組合新增「定時啟動」:選每天幾點、哪幾天,多開器開著、時間到了就自動啟動這個組合;剛好忙碌時 15 分鐘內仍會補啟動,錯過會通知你。多開器沒開就不會啟動。",
+                "Launch presets can now start on a schedule: pick a time and the days, and while the launcher is open the preset starts by itself. If the launcher was busy it still catches up within 15 minutes, and tells you when one is missed. Nothing starts while the launcher is closed."),
+            New("新增「使用統計」(紀錄頁、設定頁或 Ctrl+K 開啟):今天 / 7 天 / 30 天 / 全部的遊玩時數、客戶端次數、掉線與重連次數,每個帳號與遊戲的排行,以及最近 14 天的每日時數圖。資料只存在這台電腦,最多保留 120 天。",
+                "New usage statistics (open from the Log page, Settings or Ctrl+K): play time, sessions, drops and reconnects for today / 7 days / 30 days / all time, per-account and per-game rankings, and a 14-day daily chart. Stored only on this PC for up to 120 days."),
+        }),
+        new("2.5.0", "2026-12-19", "自動重連與防閒置", "Auto-reconnect & anti-idle", new[]
+        {
+            New("啟動組合新增「掉線自動重連」:用組合開的客戶端掉線或消失後,自動用同樣的方式重新加入,最多 5 次,連續失敗會停止並通知你。",
+                "Launch presets can now auto-reconnect: if a client started from a preset drops or disappears, it rejoins the same way (up to 5 tries) and stops with a notice if it keeps failing."),
+            New("新增「防閒置」:約每 12 分鐘把視窗切到前景、按一下空白鍵再切回去,避免被 Roblox 的 20 分鐘閒置踢掉;你正在操作電腦時會先等一下。",
+                "New anti-idle: about every 12 minutes the window is brought forward, Space is tapped and focus is restored, so the 20-minute idle kick doesn't happen. It waits while you're using the PC."),
+            New("主畫面右下角(狀態列最右邊)新增「防閒置」總開關:打開後,所有運行中的客戶端約每 12 分鐘跳一下,不需要先建立組合;開關狀態會記住。工具箱和帳號右鍵選單也有「測試防閒置」可以立刻試一次。",
+                "New anti-idle master switch at the bottom-right of the main window: when on, every running client jumps about every 12 minutes, no preset needed, and the state is remembered. Tools and the account right-click menu also have a Test anti-idle option."),
+            New("被守護的帳號會顯示「守護中」;在本軟體按「關閉」、刪除帳號,或 Ctrl+K 選「停止自動重連與防閒置」就會解除。",
+                "Guarded accounts show a \"guarded\" tag. Closing a client in the app, deleting the account, or choosing \"Stop auto-reconnect & anti-idle\" in Ctrl+K lifts the guard."),
+        }),
+        new("2.4.0", "2026-12-19", "啟動組合", "Launch presets", new[]
+        {
+            New("新增「啟動組合」:把帳號、遊戲、進入方式存成一組,之後一鍵啟動。主畫面上方的清單按鈕、或 Ctrl+K 都能開啟。",
+                "New launch presets: save accounts, game and join mode as a set and launch it in one click. Open it from the list button on the main screen or with Ctrl+K."),
+            New("每個組合可以自己決定啟動完成後要不要排列視窗,支援自動配對、指定伺服器、私人伺服器、跟隨好友。",
+                "Each preset decides whether to tile the windows afterwards, and supports auto-match, specific server, private server and follow-a-friend."),
+            Up("組合只記帳號的編號,不含登入憑證;帳號被刪掉時,組合會自動略過它。",
+               "Presets only remember account IDs, never login credentials, and skip accounts you have deleted."),
+        }),
         new("2.3.0", "2026-12-19", "主題大升級與更新日誌", "Theme overhaul & changelog", new[]
         {
             New("16 套主題各有專屬背景動態:金塵、霓虹雨、水母、櫻花雨、數字雨、餘燼、極光、螢火蟲、咖啡蒸氣⋯⋯",

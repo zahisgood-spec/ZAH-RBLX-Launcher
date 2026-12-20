@@ -103,10 +103,14 @@ public class AccountVm : INotifyPropertyChanged
     /// <summary>全域冷卻剩餘秒數(0 = 可以啟動)。</summary>
     public int Cooldown { get => _cooldown; set { _cooldown = value; Refresh(); } }
 
+    private bool _guarded;
+    /// <summary>正在被「自動重連 / 防閒置」守護。</summary>
+    public bool Guarded { get => _guarded; set { if (_guarded == value) return; _guarded = value; Refresh(); } }
+
     public bool IsRunning => _pid != 0;
     public bool CanLaunch => !_busy && !IsRunning && _cooldown == 0;
     public string LaunchText => _cooldown > 0 ? $"{_cooldown} 秒" : "啟動";
-    public string StatusText => _busy ? (_progress.Length > 0 ? _progress : "啟動中…") : IsRunning ? $"運行中 · PID {_pid}" : "待機";
+    public string StatusText => _busy ? (_progress.Length > 0 ? _progress : "啟動中…") : IsRunning ? $"運行中 · PID {_pid}" + (_guarded ? " · 守護中" : "") : "待機";
 
     private void Refresh()
     {
