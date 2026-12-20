@@ -242,6 +242,46 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- ===== 通知 ===== -->
+                    <Border Style="{StaticResource SetCard}">
+                        <StackPanel>
+                            <TextBlock Text="🔔  通知" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,16,0">
+                                    <TextBlock Text="掉線與定時啟動通知" Style="{StaticResource RowTitle}"/>
+                                    <TextBlock Text="客戶端意外消失、自動重連的結果、定時啟動開始與完成時通知你。" Style="{StaticResource RowDesc}"/>
+                                </StackPanel>
+                                <ToggleButton x:Name="NotifySw" Grid.Column="1" Style="{StaticResource SwitchStyle}" VerticalAlignment="Center" Click="NotifySw_Click"/>
+                            </Grid>
+                            <Border Style="{StaticResource RowLine}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,16,0">
+                                    <TextBlock Text="背景時顯示桌面通知" Style="{StaticResource RowTitle}"/>
+                                    <TextBlock Text="多開器縮小或在別的視窗後面時,在螢幕右下角跳出通知(點一下回到多開器)。關閉的話只會閃爍工作列。" Style="{StaticResource RowDesc}"/>
+                                </StackPanel>
+                                <ToggleButton x:Name="NotifyDeskSw" Grid.Column="1" Style="{StaticResource SwitchStyle}" VerticalAlignment="Center" Click="NotifyDeskSw_Click"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ===== 使用統計 ===== -->
+                    <Border Style="{StaticResource SetCard}">
+                        <StackPanel>
+                            <TextBlock Text="📊  使用統計" Style="{StaticResource CardTitle}" Margin="0,0,0,6"/>
+                            <TextBlock Text="每個帳號與遊戲的遊玩時數、掉線與重連次數。資料只存在這台電腦,最多保留 120 天。" Style="{StaticResource RowDesc}" Margin="0,0,0,12"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Style="{StaticResource BtnPrimary}" FontSize="12.5" Padding="14,9" Click="Stats_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Ico}" Text="&#xE9D2;" FontSize="12" Margin="0,0,7,0"/>
+                                        <TextBlock Text="查看使用統計"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
                     <!-- ===== 歡迎導覽 ===== -->
                     <Border Style="{StaticResource SetCard}">
                         <StackPanel>

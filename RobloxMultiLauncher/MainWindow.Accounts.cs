@@ -88,6 +88,8 @@ public partial class MainWindow
         if (acc.GroupName.Length > 0)
             list.Add(("清除分組", "ungroup remove group", () => ApplyGroup(acc, "")));
         if (acc.IsRunning)
+            list.Add(("測試防閒置(讓這個帳號跳一下)", "anti idle test afk 防閒置 測試", () => _ = TestAntiIdleAsync(acc)));
+        if (acc.IsRunning)
             list.Add(("關閉這個帳號的客戶端", "kill close", () => KillRow_Click(new Button { Tag = acc }, new RoutedEventArgs())));
         list.Add(("刪除帳號", "delete remove", () => DeleteRow_Click(new Button { Tag = acc }, new RoutedEventArgs())));
         return list.ToArray();

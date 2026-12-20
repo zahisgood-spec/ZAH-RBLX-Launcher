@@ -83,6 +83,10 @@ public partial class MainWindow : Window
             TryAcquire();
             ApplyJoinMode();
             UpdateAutoArrangeText();
+            InitAntiIdleAll();
+            InitInsights();
+            LogPage.StatsRequested += OpenStats;
+            RefreshPresetBar();
             UpdateGameName();
             Refresh();
             _timer.Tick += (_, _) => { Refresh(); CheckAutoMutexStatus(); };
@@ -91,7 +95,7 @@ public partial class MainWindow : Window
             UpdateService.StartAuto();   // 背景檢查 GitHub 有沒有新版本
             _ = ShowWhatsNewAsync(introOn ? 7000 : 2000);   // 更新後第一次開啟:告訴使用者這次改了什麼
         };
-        Closed += (_, _) => { _timer.Stop(); ToolsPage.OnHidden(); LogPage.OnHidden(); _mutex.Dispose(); AudioService.Shutdown(); };
+        Closed += (_, _) => { FinalizeInsights(); _timer.Stop(); ToolsPage.OnHidden(); LogPage.OnHidden(); _mutex.Dispose(); AudioService.Shutdown(); };
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -138,6 +142,7 @@ public partial class MainWindow : Window
             case "language": UpdatePinUi(); UpdateAudioUi(); Refresh(); break;
             case "welcome": ReplayWelcome(); break;
             case "changelog": ChangelogWindow.Open(this, false); break;
+            case "stats": OpenStats(); break;
         }
     }
 
@@ -390,9 +395,9 @@ public partial class MainWindow : Window
             System.Windows.Input.Key.D1 => "accounts",
             System.Windows.Input.Key.D2 => "games",
             System.Windows.Input.Key.D3 => "tools",
-            System.Windows.Input.Key.D4 => "log",
-            System.Windows.Input.Key.D5 => "settings",
-            System.Windows.Input.Key.D6 => "themes",
+            System.Windows.Input.Key.D4 => "themes",
+            System.Windows.Input.Key.D5 => "log",
+            System.Windows.Input.Key.D6 => "settings",
             _ => null,
         };
         if (e.Key == System.Windows.Input.Key.K) { Palette.Toggle(RootGrid, PaletteItems()); e.Handled = true; return; }
@@ -409,7 +414,7 @@ public partial class MainWindow : Window
     }
 
     // ---------- Ctrl+K 指令面板 ----------
-    private (string Title, string Hint, Action Run)[] PaletteItems() => BasePaletteItems().Concat(GroupPaletteItems()).ToArray();
+    private (string Title, string Hint, Action Run)[] PaletteItems() => BasePaletteItems().Concat(GroupPaletteItems()).Concat(PresetPaletteItems()).ToArray();
 
     private (string Title, string Hint, Action Run)[] BasePaletteItems() => new (string, string, Action)[]
     {
@@ -419,6 +424,7 @@ public partial class MainWindow : Window
         ("前往 紀錄", "log history Ctrl+4", () => ShowPage("log")),
         ("前往 設定", "settings Ctrl+5", () => ShowPage("settings")),
         ("前往 主題商店", "themes theme store skin Ctrl+6", () => ShowPage("themes")),
+        ("使用統計", "stats statistics usage hours playtime 統計 時數 遊玩 掉線", () => OpenStats()),
         ("全部啟動 / 停止批次", "launch all start", () => LaunchAll_Click(this, new RoutedEventArgs())),
         ("排列所有 Roblox 視窗", "arrange windows tile", () => Arrange_Click(this, new RoutedEventArgs())),
         ("關閉所有 Roblox", "kill all close", () => KillAll_Click(this, new RoutedEventArgs())),
@@ -576,6 +582,8 @@ public partial class MainWindow : Window
 
         if (answer != MessageBoxResult.Yes) return;
 
+        ForgetAllWatches();
+        MarkAllExpectedExit();
         ClientProcessService.KillAll();
         _mutex.Dispose();
         TryAcquire();
@@ -592,7 +600,7 @@ public partial class MainWindow : Window
         var live = ClientProcessService.List();
         var pids = live.Select(r => r.Pid).ToHashSet();
         foreach (var a in _accounts)
-            if (a.Pid != 0 && !pids.Contains(a.Pid)) a.Pid = 0;
+            if (a.Pid != 0 && !pids.Contains(a.Pid)) { a.Pid = 0; OnClientEnded(a); }
         ClientCount.Text = live.Count.ToString();
         AccountCount.Text = _accounts.Count.ToString();
         StatAccounts.Text = AccountCount.Text;
@@ -619,6 +627,7 @@ public partial class MainWindow : Window
     {
         if (!AccountStore.Save(_accounts.Select(a => a.Data)))
             ShowToast("無法儲存帳號資料(磁碟已滿或檔案被其他程式鎖住)", "warn");
+        RefreshPresetBar();   // 帳號增減後,組合上的帳號數量要跟著更新
     }
 
     /// <summary>補齊舊帳號缺的 UserId,同步最新的顯示名稱,並載入頭像。</summary>
@@ -725,6 +734,8 @@ public partial class MainWindow : Window
         }
         if (MessageBox.Show($"要刪除帳號「{acc.Title}」嗎?\n(不會關閉已開啟的客戶端)", "刪除帳號",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        ForgetWatch(acc);
+        EndSession(acc.Data.Id, "closed");   // 客戶端可能還開著,但帳號已經不在清單裡,遊玩時段先結算
         _accounts.Remove(acc);
         SaveAccounts();
         Refresh();
@@ -934,22 +945,23 @@ public partial class MainWindow : Window
     private static bool IsDigits(string s) => s.All(c => c is >= '0' and <= '9');
 
     /// <summary>依畫面設定組出要加入的目標;格式不對會跳提示並回傳 null。</summary>
-    private async Task<JoinTarget?> BuildTargetAsync()
+    private Task<JoinTarget?> BuildTargetAsync() => BuildTargetAsync(_joinMode, PlaceIdBox.Text.Trim(), JoinValueBox.Text.Trim());
+
+    /// <summary>依指定的進入方式 / Place ID / 附加值組出目標(主畫面與「啟動組合」共用)。</summary>
+    private async Task<JoinTarget?> BuildTargetAsync(int joinMode, string placeId, string val)
     {
         if (!_mutex.IsHeld)
         {
             MessageBox.Show("請先確認左側「多開狀態」顯示已就緒，再啟動遊戲。", "多開功能尚未就緒");
             return null;
         }
-        string placeId = PlaceIdBox.Text.Trim();
-        string val = JoinValueBox.Text.Trim();
         if (!IsDigits(placeId))
         {
             MessageBox.Show("Place ID 只能是數字,或留空只開啟 Roblox。", "Place ID");
             return null;
         }
 
-        switch (_joinMode)
+        switch (joinMode)
         {
             case 0:
                 return placeId.Length == 0 ? JoinTarget.App : new JoinTarget(JoinKind.Game, placeId);
@@ -1073,6 +1085,7 @@ public partial class MainWindow : Window
                         if (await ClientProcessService.StaysHealthyAsync(pid, TimeSpan.FromSeconds(10)))
                         {
                             acc.Pid = pid;
+                            OnClientStarted(acc, target);
                             Log("ok", acc.Title, $"啟動成功(PID {pid})");
                             acc.Data.LastLaunchUtc = DateTime.UtcNow;   // 記下最近啟動時間
                             acc.RefreshProfile();
@@ -1117,6 +1130,7 @@ public partial class MainWindow : Window
                 }
             }
             Log("err", acc.Title, $"放棄:{lastErr}(已自動重試 {MaxAttempts} 次)");
+            StatsStore.AddEvent("launch_fail", acc.Title, lastErr);
             return $"{acc.Title}:{lastErr}(已自動重試 {MaxAttempts} 次)";
         }
         finally
@@ -1162,7 +1176,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>依序啟動指定的帳號(每個之間等冷卻),結束後自動排列視窗並回報結果。</summary>
-    private async Task LaunchQueueAsync(List<AccountVm> queue, JoinTarget target)
+    private async Task LaunchQueueAsync(List<AccountVm> queue, JoinTarget target, bool? arrange = null)
     {
         _launchAllRunning = true;
         _batchIndex = 0;
@@ -1199,7 +1213,7 @@ public partial class MainWindow : Window
             if (stopped) ShowToast($"已停止啟動,成功 {ok} 個帳號", "mute");
         }
 
-        if (_autoArrange && ok > 0) await ArrangeAsync(true);
+        if ((arrange ?? _autoArrange) && ok > 0) await ArrangeAsync(true);
         if (errors.Count > 0) MessageBox.Show(string.Join("\n", errors), "部分帳號啟動失敗");
         else if (ok > 0 && ok == queue.Count) ShowToast($"已啟動 {ok} 個帳號", "ok");
     }
@@ -1417,8 +1431,10 @@ public partial class MainWindow : Window
     // ---------- 關閉 ----------
     private void KillRow_Click(object sender, RoutedEventArgs e)
     {
+        if (sender is Button { Tag: AccountVm guardAcc }) ForgetWatch(guardAcc);   // 自己關的,不要再自動重連
         if (sender is Button { Tag: AccountVm acc } && acc.Pid != 0)
         {
+            MarkExpectedExit(acc);
             ClientProcessService.Kill(acc.Pid);
             AudioService.Play("kill");
             Log("info", acc.Title, "已關閉客戶端");
@@ -1428,6 +1444,8 @@ public partial class MainWindow : Window
 
     private void KillAll_Click(object sender, RoutedEventArgs e)
     {
+        ForgetAllWatches();
+        MarkAllExpectedExit();
         ClientProcessService.KillAll();
         AudioService.Play("kill");
         Log("info", "系統", "已關閉所有客戶端");

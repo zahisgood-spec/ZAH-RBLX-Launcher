@@ -292,6 +292,13 @@
                                             <TextBlock Text="全部還原"/>
                                         </StackPanel>
                                     </Button>
+                                    <Button Style="{StaticResource BtnBase}" FontSize="12.5" Padding="14,10" Margin="0,0,8,10" Click="TestAntiIdle_Click"
+                                            ToolTip="立刻對每個客戶端做一次防閒置:切到前景、跳一下、再切回">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Ico}" Text="&#xE768;" FontSize="12" Margin="0,0,8,0" Foreground="{StaticResource Good}"/>
+                                            <TextBlock Text="測試防閒置"/>
+                                        </StackPanel>
+                                    </Button>
                                 </WrapPanel>
                                 <TextBlock x:Name="PerfResult" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{StaticResource Accent}"/>
                             </StackPanel>

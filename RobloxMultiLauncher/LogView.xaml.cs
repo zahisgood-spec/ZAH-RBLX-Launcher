@@ -113,6 +113,10 @@ public partial class LogView : UserControl
         ApplyFilter();
     }
 
+    /// <summary>按「使用統計」時通知主視窗開啟統計視窗。</summary>
+    public event Action? StatsRequested;
+    private void Stats_Click(object sender, RoutedEventArgs e) => StatsRequested?.Invoke();
+
     private void OpenFile_Click(object sender, RoutedEventArgs e)
     {
         if (File.Exists(LogStore.FilePath))

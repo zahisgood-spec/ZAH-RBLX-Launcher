@@ -39,6 +39,8 @@ public partial class SettingsView : UserControl
         foreach (var rb in new[] { StyRandom, StyClassic, StyWarp, StyGlitch, StyRain, StyConverge, StyTheme })
             rb.IsChecked = (string)rb.Tag == s.IntroStyle;
         UpdateSw.IsChecked = s.AutoCheckUpdate;
+        NotifySw.IsChecked = s.NotifyEnabled;
+        NotifyDeskSw.IsChecked = s.NotifyDesktop;
         MasterSl.Value = s.MasterVolume;
         BgmSl.Value = s.BgmVolume;
         SfxSl.Value = s.SfxVolume;
@@ -109,6 +111,22 @@ public partial class SettingsView : UserControl
         UiSettings.Current.AutoCheckUpdate = UpdateSw.IsChecked == true;
         Save();
     }
+
+    private void NotifySw_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        UiSettings.Current.NotifyEnabled = NotifySw.IsChecked == true;
+        Save();
+    }
+
+    private void NotifyDeskSw_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        UiSettings.Current.NotifyDesktop = NotifyDeskSw.IsChecked == true;
+        Save();
+    }
+
+    private void Stats_Click(object sender, RoutedEventArgs e) => SettingChanged?.Invoke("stats");
 
     private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
     {

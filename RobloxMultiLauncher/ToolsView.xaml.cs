@@ -357,6 +357,32 @@ public partial class ToolsView : UserControl
         ShowPerf($"釋放記憶體(約 {freed} MB)", ok, total);
     }
 
+    private bool _pulsing;
+
+    /// <summary>測試防閒置:對每個運行中的客戶端立刻做一次(切到前景、按空白鍵、切回)。</summary>
+    private async void TestAntiIdle_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pulsing) return;
+        _pulsing = true;
+        var btn = sender as Button;
+        if (btn != null) btn.IsEnabled = false;
+        PerfResult.Text = "測試防閒置中…請不要動滑鼠與鍵盤";
+        try
+        {
+            var (ok, total) = await KeepAliveService.PulseAllAsync();
+            RefreshClientInfo();
+            PerfResult.Text = total == 0
+                ? "沒有運行中的客戶端。"
+                : $"防閒置測試:成功 {ok}/{total}" + (ok < total ? "(部分視窗拿不到焦點,請確認沒有被其他程式擋住)" : "");
+        }
+        catch (Exception ex) { PerfResult.Text = "防閒置測試失敗:" + ex.Message; }
+        finally
+        {
+            _pulsing = false;
+            if (btn != null) btn.IsEnabled = true;
+        }
+    }
+
     private void MinimizeAll_Click(object sender, RoutedEventArgs e)
     {
         var (ok, total) = ClientToolsService.ShowAll(true);
