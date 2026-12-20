@@ -23,6 +23,11 @@ public static class Changelog
     /// <summary>由新到舊。</summary>
     public static readonly Release[] All =
     {
+        new("2.7.0", "2026-12-20", "意見箱", "Feedback box", new[]
+        {
+            New("主畫面右下角(音效按鈕旁)新增「意見箱」按鈕:點一下就會打開意見頁面,告訴我你的想法或回報問題。",
+                "New Feedback button at the bottom-right of the main window, next to Sound: one click opens the feedback page so you can share ideas or report a problem."),
+        }),
         new("2.6.0", "2026-12-20", "掉線通知、定時啟動、使用統計", "Drop alerts, scheduled launch & usage stats", new[]
         {
             New("新增「掉線通知」:客戶端不是在本軟體關掉就消失了,會記一次掉線並通知你。多開器在背景或縮小時,螢幕右下角會跳出桌面通知(點一下回到多開器)並閃爍工作列;自動重連成功或放棄也會通知。設定頁可以關閉。",
