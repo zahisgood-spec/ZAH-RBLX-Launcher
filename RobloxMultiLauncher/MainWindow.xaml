@@ -1292,7 +1292,7 @@
             </Grid>
 
             <!-- ================= 底部狀態列 ================= -->
-            <Border Grid.Row="1" Grid.Column="1" Panel.ZIndex="20" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,10" Padding="12,9" CornerRadius="28" Background="#F52C2C2E" BorderBrush="{rb:Flow aFF}" BorderThickness="2">
+            <Border x:Name="DockBar" Grid.Row="1" Grid.Column="1" Panel.ZIndex="20" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,10" Padding="12,9" CornerRadius="28" Background="#F52C2C2E" BorderBrush="{rb:Flow aFF}" BorderThickness="2">
 <Border.Effect><DropShadowEffect Color="{rb:Flow aFF}" BlurRadius="34" ShadowDepth="0" Opacity="0.65"/></Border.Effect>
 <Grid>
 <Border x:Name="NavPill" Width="86" Height="62" Margin="3,0" CornerRadius="18" HorizontalAlignment="Left" VerticalAlignment="Center"

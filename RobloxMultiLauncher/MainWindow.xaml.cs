@@ -50,6 +50,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         Motion.Aurora(RootGrid);
             Starfield.Attach(RootGrid);
+            Christmas.Attach(RootGrid, DockBar);
         Motion.Dock(NavHost);
         Loaded += (_, _) => Cinema.Attach(RootGrid);
         HookTour();

@@ -142,7 +142,7 @@ public partial class ThemesView : UserControl
 
     private static string IntroName(string id) => id switch
     {
-        "warp" => "躍遷", "glitch" => "故障", "rain" => "數位雨", "converge" => "聚能", _ => "經典",
+        "warp" => "躍遷", "glitch" => "故障", "rain" => "數位雨", "converge" => "聚能", "xmas" => "聖誕", _ => "經典",
     };
 
     private void IntroFollow_Click(object sender, RoutedEventArgs e)
