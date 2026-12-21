@@ -81,6 +81,9 @@ public static class AudioService
         _ui = Application.Current?.Dispatcher;
         if (_ui == null || !Directory.Exists(Dir)) return;
 
+        _xmas = Themes.Current.Id == "xmas";
+        Themes.Changed += SyncTheme; // 切換主題時換音效組
+
         // 預先載入(背景優先權,不拖慢啟動)
         _ui.BeginInvoke(DispatcherPriority.Background, new Action(() =>
         {
@@ -102,6 +105,31 @@ public static class AudioService
         catch { }
     }
 
+    private static bool _xmas; // 目前是否使用聖誕音效組 (Assets/Audio/xmas)
+
+    private static string PathOf(string file)
+    {
+        if (_xmas)
+        {
+            string p = Path.Combine(Dir, "xmas", file);
+            if (File.Exists(p)) return p; // 缺檔就退回原版
+        }
+        return Path.Combine(Dir, file);
+    }
+
+    private static void SyncTheme()
+    {
+        bool xmas = Themes.Current.Id == "xmas";
+        if (xmas == _xmas) return;
+        _xmas = xmas;
+        foreach (var v in Sfx.Values)
+        {
+            foreach (var p in v.Players) { try { p.Close(); } catch { } }
+            v.Players = Array.Empty<MediaPlayer>(); // 下次播放時重新載入
+        }
+        if (_bgmRunning) { StopBgm(); StartBgm(); }
+    }
+
     private static void StopAllSfx()
     {
         foreach (var v in Sfx.Values)
@@ -114,7 +142,7 @@ public static class AudioService
         if (v.Players.Length > 0) return;
         try
         {
-            string path = Path.Combine(Dir, v.File);
+            string path = PathOf(v.File);
             if (!File.Exists(path)) return;
             var arr = new MediaPlayer[v.Pool];
             for (int i = 0; i < v.Pool; i++)
@@ -164,7 +192,7 @@ public static class AudioService
         try
         {
             if (_ui == null || _bgmRunning || !UiSettings.Current.BgmOn) return;
-            string path = Path.Combine(Dir, "bgm.mp3");
+            string path = PathOf("bgm.mp3");
             if (!File.Exists(path)) return;
 
             for (int i = 0; i < 2; i++)

@@ -17,6 +17,12 @@ public sealed class UiSettings
     public string IntroStyle { get; set; } = "random";
     /// <summary>介面主題 id(見 Themes.All),預設 "gold" = 經典金。</summary>
     public string Theme { get; set; } = "gold";
+
+    /// <summary>聖誕更新只自動換一次主題,之後尊重使用者自己的選擇。</summary>
+    public bool XmasApplied { get; set; }
+
+    /// <summary>套用聖誕主題前使用者選的主題,過季後換回來。</summary>
+    public string XmasPrevTheme { get; set; } = "gold";
     /// <summary>上一次隨機出現的風格,避免連續兩次一樣。</summary>
     public string LastIntro { get; set; } = "";
     /// <summary>每啟動成功一個帳號,要等這麼多秒才開下一個。</summary>
@@ -78,6 +84,8 @@ public sealed class UiSettings
         }
         // 全新安裝:沒有「上一版」可比,不要跳更新內容(歡迎畫面會先出現)
         if (!s.WelcomeShown && string.IsNullOrEmpty(s.ChangelogSeen)) s.ChangelogSeen = Changelog.Latest.Version;
+        if (!s.XmasApplied && Season.Active) { s.XmasPrevTheme = s.Theme; s.Theme = "xmas"; s.XmasApplied = true; }
+        if (!Season.Active && s.Theme == "xmas") s.Theme = s.XmasPrevTheme;
         s.Normalize();
         return s;
     }

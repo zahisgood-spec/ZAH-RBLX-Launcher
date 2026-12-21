@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Linq;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Markup;
@@ -29,7 +30,7 @@ internal static class K
 public static class Themes
 {
     // 順序:Bg Side Card Card2 InputBg TextMain TextDim Cream CardTop CardBot Neb0 Neb1 Neb2 Star Spark Stop×5
-    public static readonly ThemeDef[] All =
+    public static readonly ThemeDef[] All = new ThemeDef[]
     {
         // 經典金:就是原本的樣子
         new("gold", "經典金", "Classic Gold", "原本的黑金宇宙,沉穩耐看。", "The original black-and-gold cosmos.", "classic", new[]
@@ -37,6 +38,12 @@ public static class Themes
             "#050505", "#0E0E10", "#27272B", "#39393F", "#141416", "#F5F5F7", "#C6C1B8", "#F8E7D2", "#E634343A", "#D91F1F22",
             "#244654AA", "#1CAA783C", "#1A603C96", "#F4ECD6", "#C9AA71",
             "#94763F", "#A8875A", "#8A7456", "#9E7C4A", "#877048",
+        }),
+        new("xmas", "聖誕節", "Christmas", "聖誕紅配松樹綠,飄雪、彩燈和雪人。", "Holly red and pine green with snow, lights and a snowman.", "xmas", new[]
+        {
+            "#160306", "#22060A", "#4A0E16", "#14472C", "#2A080D", "#FFF8EF", "#E8C9C4", "#FFE3A3", "#E65C121C", "#D9300A10",
+            "#50D7263D", "#381F8A4C", "#24F4C542", "#FFFFFF", "#F4C542",
+            "#C8182F", "#A8102A", "#1F7A45", "#B8860B", "#D7263D",
         }),
         new("cyber", "賽博龐克", "Cyberpunk", "霓虹粉與電光藍,夜之城的味道。", "Neon pink and electric cyan.", "glitch", new[]
         {
@@ -130,7 +137,7 @@ public static class Themes
             "#2AB07A44", "#20D9A066", "#1C7A4A2A", "#F3E2CC", "#D9A066",
             "#8F5A32", "#A06A3E", "#7E5030", "#966238", "#73482C",
         }),
-    };
+    }.Where(t => t.Id != "xmas" || Season.Active).ToArray();   // 過季就下架
 
     // ───── 分類與標籤 ─────
     /// <summary>展示櫃上方的分類(順序就是顯示順序)。「全部」與「新品」由介面另外處理。</summary>
@@ -139,6 +146,7 @@ public static class Themes
     private static readonly Dictionary<string, string[]> TagMap = new()
     {
         ["gold"] = new[] { "暖色", "極簡" },
+        ["xmas"] = new[] { "暖色" },
         ["cyber"] = new[] { "霓虹" },
         ["ocean"] = new[] { "冷色", "自然" },
         ["sakura"] = new[] { "暖色", "自然" },
@@ -157,7 +165,7 @@ public static class Themes
     };
 
     /// <summary>標上「新品」的主題。以後再加新主題,把 id 放進來就會自動顯示。</summary>
-    private static readonly HashSet<string> Fresh = new() { "sunset", "midnight", "rosegold", "mono", "forest", "wine", "mint", "mocha" };
+    private static readonly HashSet<string> Fresh = new() { "xmas", "sunset", "midnight", "rosegold", "mono", "forest", "wine", "mint", "mocha" };
 
     public static string[] TagsOf(string id) => TagMap.TryGetValue(id, out var t) ? t : Array.Empty<string>();
     public static bool IsNew(string id) => Fresh.Contains(id);

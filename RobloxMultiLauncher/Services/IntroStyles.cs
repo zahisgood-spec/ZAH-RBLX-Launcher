@@ -36,6 +36,10 @@ internal static class IntroStyles
         new("converge", C("#FFB84D"), C("#FFE2A8"),
             new[] { C("#FFB84D"), C("#FFE2A8"), Colors.White, C("#FF8A3D") },
             C("#FFD9A0"), C("#FFF2D6"), C("#FFB84D"), C("#FFE2A8"), "rise"),
+        // 聖誕節限定:彩燈、雪橇、雪人(只在聖誕主題出現)
+        new("xmas", C("#D7263D"), C("#FFE3A3"),
+            new[] { C("#D7263D"), C("#2FA862"), C("#F4C542"), Colors.White },
+            C("#FF6B6B"), C("#FFE3A3"), C("#FFFFFF"), C("#F4C542"), "rise"),
     };
 
     public static readonly string[] Ids = All.Select(x => x.Id).ToArray();
@@ -44,6 +48,7 @@ internal static class IntroStyles
     public static IntroLook Pick()
     {
         var s = UiSettings.Current;
+        if (Themes.Current.Id == "xmas") return All.First(x => x.Id == "xmas");   // 聖誕期間固定用聖誕開場
         if (s.IntroStyle == "theme")   // 跟隨主題:用目前主題搭配的開場風格
         {
             var match = All.FirstOrDefault(x => x.Id == Themes.Current.Intro);
@@ -51,7 +56,7 @@ internal static class IntroStyles
         }
         var fixedOne = All.FirstOrDefault(x => x.Id == s.IntroStyle);
         if (fixedOne != null) return fixedOne;
-        var pool = All.Where(x => x.Id != s.LastIntro).ToArray();
+        var pool = All.Where(x => x.Id != s.LastIntro && x.Id != "xmas").ToArray();
         var pick = pool[Random.Shared.Next(pool.Length)];
         s.LastIntro = pick.Id;
         UiSettings.Save();

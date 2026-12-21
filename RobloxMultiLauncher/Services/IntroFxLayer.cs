@@ -101,6 +101,7 @@ internal sealed class IntroFxLayer : FrameworkElement
             case "glitch": Glitch(dc, w, h, t); break;
             case "rain": Rain(dc, w, h, o, t); break;
             case "converge": Converge(dc, o, t); break;
+            case "xmas": Christmas.Intro(dc, w, h, o, t, VisualTreeHelper.GetDpi(this).PixelsPerDip); break;
         }
     }
 

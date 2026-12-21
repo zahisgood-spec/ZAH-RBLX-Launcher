@@ -23,6 +23,17 @@ public static class Changelog
     /// <summary>由新到舊。</summary>
     public static readonly Release[] All =
     {
+        new("2.8.0", "2026-12-21", "聖誕節大更新", "Christmas update", new[]
+        {
+            New("新增「聖誕節」主題:聖誕紅為主,搭配松樹綠與金色。更新後會自動套用一次,可以隨時在主題頁換回。",
+                "New Christmas theme: holly red with pine green and gold. Applied once after updating; switch back any time on the Themes page."),
+            New("聖誕主題下會飄雪、頂端有閃爍彩燈,左下角有聖誕樹、禮物、會眨眼揮手的雪人和倒數祝福牌。活動到 2027/1/15,之後自動換回原本的主題。",
+                "The Christmas theme adds falling snow, twinkling lights, a tree, presents, a blinking, waving snowman and a countdown greeting. Runs until January 15, 2027, then your previous theme returns."),
+            New("聖誕限定開場動畫:彩燈點亮、雪橇飛過、雪人和聖誕樹升起、金色星星與祝福語。使用聖誕主題時自動播放。",
+                "A Christmas-only intro: lights, a flying sleigh, a rising snowman and tree, gold stars and a greeting. Plays with the Christmas theme."),
+            New("聖誕專屬音效:按鈕、提示、啟動、開場和背景音樂都換成鈴鐺與雪橇鈴風格,換回其他主題就恢復原音效。",
+                "Christmas sounds: buttons, alerts, launch, intro and background music get bells and sleigh bells. Other themes keep the original sounds."),
+        }),
         new("2.7.0", "2026-12-20", "意見箱", "Feedback box", new[]
         {
             New("主畫面右下角(音效按鈕旁)新增「意見箱」按鈕:點一下就會打開意見頁面,告訴我你的想法或回報問題。",
