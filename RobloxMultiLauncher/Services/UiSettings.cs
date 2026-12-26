@@ -33,6 +33,12 @@ public sealed class UiSettings
     public bool AutoArrange { get; set; } = true;
     /// <summary>右下角「防閒置」總開關:開啟後,所有運行中的客戶端約每 12 分鐘跳一下,避免被 20 分鐘閒置踢掉。</summary>
     public bool AntiIdleAll { get; set; } = false;
+    /// <summary>掛機省資源模式。</summary>
+    public bool EcoMode { get; set; }
+    /// <summary>自動配對時改挑人少的伺服器。</summary>
+    public bool SmartServer { get; set; }
+    /// <summary>帳號 Id → 視窗 [x, y, 寬, 高]。</summary>
+    public Dictionary<string, int[]> WindowLayout { get; set; } = new();
     /// <summary>掉線與定時啟動通知的總開關(客戶端意外消失、重連結果、定時啟動開始 / 結果)。</summary>
     public bool NotifyEnabled { get; set; } = true;
     /// <summary>多開器在背景或縮小時,是否在螢幕右下角跳出桌面通知(關閉的話只會閃爍工作列)。</summary>

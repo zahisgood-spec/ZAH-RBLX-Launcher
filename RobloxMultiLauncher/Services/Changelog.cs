@@ -23,6 +23,17 @@ public static class Changelog
     /// <summary>由新到舊。</summary>
     public static readonly Release[] All =
     {
+        new("3.0.0", "2026-12-26", "3.0 大更新", "Version 3.0", new[]
+        {
+            New("新增掛機省資源模式:非主帳號的客戶端會縮小、降低優先權、定期清理記憶體。右鍵帳號可設定主帳號。",
+                "New eco mode: non-main clients are minimized, lowered in priority and trimmed periodically. Right-click to set a main account."),
+            New("帳號可以拖曳排序,「全部啟動」會照這個順序。(排序需為預設)",
+                "Drag accounts to reorder them; Launch All follows that order (default sorting only)."),
+            New("新增「人少伺服器」開關:自動配對時改挑人少、塞得下所有帳號的公開伺服器。",
+                "New Quiet server switch: auto-match launches pick a low-population server that fits all your accounts."),
+            New("可以記住每個帳號的視窗位置與大小,排列時放回原位;右鍵按鈕可清除。",
+                "Window position and size can be saved per account and restored when arranging; right-click the button to clear."),
+        }),
         new("2.8.1", "2026-12-26", "啟動與搜尋修正", "Launch & search fixes", new[]
         {
             Fix("探索遊戲選帳號:不再預設全部勾選,點哪個帳號就用哪個。",
@@ -33,6 +44,8 @@ public static class Changelog
                "Before launching, the app checks that the saved login belongs to the selected account."),
             Fix("探索遊戲搜尋遇到暫時性錯誤會自動重試,失敗時顯示原因。",
                 "Game search retries temporary errors and shows why it failed."),
+            Fix("下載更新停住時會自動重試,並從中斷處接著下載。",
+                "A stalled update download now retries and resumes where it stopped."),
         }),
         new("2.8.0", "2026-12-21", "聖誕節大更新", "Christmas update", new[]
         {
