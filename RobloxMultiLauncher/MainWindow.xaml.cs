@@ -85,6 +85,7 @@ public partial class MainWindow : Window
             ApplyJoinMode();
             UpdateAutoArrangeText();
             InitAntiIdleAll();
+            InitEco();
             InitInsights();
             LogPage.StatsRequested += OpenStats;
             RefreshPresetBar();
@@ -1170,6 +1171,9 @@ public partial class MainWindow : Window
         try { target = await BuildTargetAsync(); } catch { }
         if (target == null) { acc.Busy = false; acc.Progress = ""; return; }
         AudioService.Play("launch");
+        acc.Busy = true;
+        target = await PickServerAsync(target, 1);
+        acc.Busy = false;
         var err = await LaunchAccountAsync(acc, target);
         if (err != null) MessageBox.Show(err, "啟動失敗");
         else if (_autoArrange) await ArrangeAsync(true);
@@ -1205,6 +1209,13 @@ public partial class MainWindow : Window
         int ok = 0;
         try
         {
+            var picked = await PickServerAsync(target, queue.Count(a => !a.IsRunning));
+            if (picked != target)
+            {
+                foreach (var a in queue)   // 自動重連也回到同一個伺服器(連續失敗會改回自動配對)
+                    if (_watches.TryGetValue(a.Data.Id, out var w)) w.Target = picked;
+                target = picked;
+            }
             foreach (var acc in queue)
             {
                 _batchIndex++;
@@ -1316,7 +1327,9 @@ public partial class MainWindow : Window
 
     private async Task ArrangeAsync(bool quiet)
     {
-        var pids = _accounts.Where(a => a.Pid != 0).Select(a => a.Pid).ToList();
+        var pids = _accounts.Where(a => a.Pid != 0).Select(a => a.Pid)
+            // 自動排列時,省資源模式縮小的視窗不要叫出來
+            .Where(pid => !(quiet && _eco.TryGetValue(pid, out var s) && s.MinimizedByUs && WindowService.IsMinimized(pid))).ToList();
         if (pids.Count == 0)
         {
             if (!quiet) ShowToast("目前沒有運行中的客戶端", "warn");
@@ -1325,7 +1338,7 @@ public partial class MainWindow : Window
         int n = 0;
         for (int i = 0; i < 8; i++) // 視窗剛開時可能還沒建立好,最多等約 12 秒
         {
-            n = WindowService.Arrange(pids);
+            n = WindowService.Arrange(pids, SavedBoundsByPid());
             if (n >= pids.Count) break;
             await Task.Delay(1500);
         }

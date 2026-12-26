@@ -80,6 +80,7 @@ public partial class MainWindow
         var list = new List<(string, string, Action)>
         {
             ("編輯備註", "note edit", () => EditNote(acc)),
+            (acc.Data.IsMain ? PL("取消主帳號", "Unset main account") : PL("設為主帳號(省資源模式不動它)", "Set as main account (skipped by eco mode)"), "main 主帳號", () => ToggleMain(acc)),
             ("設定分組…", "group tag label", () => SetGroup(acc)),
             ("複製使用者名稱", "copy username", () => CopyText(acc.Name, "已複製使用者名稱")),
             ("複製 UserId", "copy id", () => CopyText(acc.Data.UserId.ToString(), "已複製 UserId")),

@@ -1011,6 +1011,9 @@
                                     <Button Style="{StaticResource BtnGhost}" Padding="10,9" Margin="2,0,0,0" ToolTip="立刻排列所有視窗" Click="Arrange_Click">
                                         <TextBlock Style="{StaticResource Ico}" Text="&#xE8A9;" FontSize="16"/>
                                     </Button>
+                                    <Button Style="{StaticResource BtnGhost}" Padding="10,9" Margin="2,0,0,0" ToolTip="左鍵:記住目前的視窗版面 / 右鍵:清除" Click="SaveLayout_Click" PreviewMouseRightButtonUp="ClearLayout_Click">
+                                        <TextBlock Style="{StaticResource Ico}" Text="&#xE74E;" FontSize="16"/>
+                                    </Button>
                                     <Button Style="{StaticResource BtnGhost}" Padding="10,9" Foreground="{StaticResource Danger}" ToolTip="全部關閉" Click="KillAll_Click">
                                         <TextBlock Style="{StaticResource Ico}" Text="&#xE71A;" FontSize="16"/>
                                     </Button>
@@ -1074,12 +1077,18 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBox x:Name="AccountSearch" Style="{StaticResource InputStyle}" Padding="14,9" FontSize="13" ToolTip="搜尋帳號(名稱、顯示名稱、備註);Esc 清除"/>
                         <TextBlock x:Name="AccountSearchHint" Text="搜尋帳號…  (在帳號上按右鍵可管理)" IsHitTestVisible="False" Margin="16,0,0,0"
                                    VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource TextDim}"/>
                         <Button x:Name="SortBtn" Grid.Column="1" Style="{StaticResource BtnGhost}" Margin="8,0,0,0" Padding="14,9" FontSize="12"
                                 Content="排序:預設" Click="SortBtn_Click" ToolTip="切換帳號排序"/>
+                        <Button x:Name="EcoBtn" Grid.Column="2" Style="{StaticResource BtnGhost}" Margin="8,0,0,0" Padding="14,9" FontSize="12"
+                                Content="省資源:關" Click="EcoBtn_Click" ToolTip="掛機省資源:非主帳號的客戶端縮小、降低優先權、定期清理記憶體"/>
+                        <Button x:Name="SmartBtn" Grid.Column="3" Style="{StaticResource BtnGhost}" Margin="8,0,0,0" Padding="14,9" FontSize="12"
+                                Content="人少伺服器:關" Click="SmartBtn_Click" ToolTip="自動配對時,改挑人少且塞得下所有帳號的公開伺服器"/>
                     </Grid>
                 </StackPanel>
 
