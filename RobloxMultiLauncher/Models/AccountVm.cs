@@ -17,6 +17,8 @@ public class AccountData
     public DateTime? LastLaunchUtc { get; set; }
     /// <summary>分組名稱(空字串 = 未分組)。</summary>
     public string Group { get; set; } = "";
+    /// <summary>主帳號:省資源模式不會動它。</summary>
+    public bool IsMain { get; set; }
 }
 
 public class AccountVm : INotifyPropertyChanged
@@ -30,7 +32,7 @@ public class AccountVm : INotifyPropertyChanged
     public string Note => Data.Note;
     public string GroupName => Data.Group ?? "";
     public string Title => string.IsNullOrWhiteSpace(Data.DisplayName) ? Data.Name : Data.DisplayName;
-    public string Sub => "@" + Data.Name + (string.IsNullOrWhiteSpace(Data.Group) ? "" : "  ·  #" + Data.Group)
+    public string Sub => (Data.IsMain ? "★ " : "") + "@" + Data.Name + (string.IsNullOrWhiteSpace(Data.Group) ? "" : "  ·  #" + Data.Group)
         + (string.IsNullOrWhiteSpace(Data.Note) ? "" : "  ·  " + Data.Note)
         + (Data.LastLaunchUtc is { } t ? "  ·  上次啟動 " + Ago(t) : "");
 
