@@ -7,7 +7,7 @@ public sealed class MutexHolder : IDisposable
 
     public bool IsHeld => _held.Count > 0;
 
-    /// <summary>占住指定名稱,至少成功一個就回傳 true。</summary>
+    /// <summary>占住指定名稱,全部成功才回傳 true(少占一個,新客戶端就可能把啟動交給舊客戶端,開成別的帳號)。</summary>
     public bool Acquire(params string[] names)
     {
         if (IsHeld) return true;
@@ -17,9 +17,9 @@ public sealed class MutexHolder : IDisposable
             {
                 var m = new Mutex(true, name, out bool createdNew);
                 if (createdNew) _held.Add(m);
-                else m.Dispose();
+                else { m.Dispose(); Dispose(); return false; }
             }
-            catch { /* 名稱已被不同型別的物件占用等情況,略過 */ }
+            catch { Dispose(); return false; } // 名稱已被 Roblox 的 Event 等物件占用
         }
         return IsHeld;
     }

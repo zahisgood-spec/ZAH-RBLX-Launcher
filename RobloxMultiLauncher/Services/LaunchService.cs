@@ -5,8 +5,6 @@ namespace RobloxMultiLauncher.Services;
 
 public static class LaunchService
 {
-    private const string RedeemUrl = "https://auth.roblox.com/v1/authentication-ticket/redeem";
-
     /// <summary>快速開啟:使用目前電腦上已登入的帳號。</summary>
     public static void Launch(string? placeId)
     {
@@ -49,27 +47,19 @@ public static class LaunchService
 
         try
         {
-            string? exe = FindPlayerExe();
-            if (exe != null)
-            {
-                string args = launcherUrl != null
-                    ? $"--play -a {RedeemUrl} -t {ticket} -j \"{launcherUrl}\" -b {tracker} --launchtime={now} --rloc en_us --gloc en_us"
-                    : $"--app -a {RedeemUrl} -t {ticket} -b {tracker} --launchtime={now} --rloc en_us --gloc en_us";
-                Process.Start(new ProcessStartInfo(exe, args)
-                {
-                    UseShellExecute = false,
-                    WorkingDirectory = Path.GetDirectoryName(exe)!,
-                });
-                return;
-            }
-
             string uri = launcherUrl != null
                 ? $"roblox-player:1+launchmode:play+gameinfo:{ticket}+launchtime:{now}"
                   + $"+placelauncherurl:{Uri.EscapeDataString(launcherUrl)}+browsertrackerid:{tracker}"
                   + "+robloxLocale:en_us+gameLocale:en_us+channel:+LaunchExp:InApp"
                 : $"roblox-player:1+launchmode:app+gameinfo:{ticket}+launchtime:{now}"
                   + $"+browsertrackerid:{tracker}+robloxLocale:en_us+gameLocale:en_us+channel:+LaunchExp:InApp";
-            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+            // 直接把 roblox-player: 網址當成唯一參數交給客戶端(舊式 -t / -j 參數可能讓客戶端沿用電腦上已登入的帳號)
+            string? exe = FindPlayerExe();
+            var psi = exe != null
+                ? new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! }
+                : new ProcessStartInfo(uri) { UseShellExecute = true };
+            if (exe != null) psi.ArgumentList.Add(uri);
+            Process.Start(psi);
         }
         catch
         {

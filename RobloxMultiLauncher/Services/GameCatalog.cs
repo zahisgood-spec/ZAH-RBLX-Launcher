@@ -12,6 +12,7 @@ public static class GameCatalog
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
     private static readonly Dictionary<string, GameInfo> Cache = new();
     private static readonly object Gate = new();
+    private static readonly string SearchSession = Guid.NewGuid().ToString(); // 翻頁要沿用同一個工作階段
 
     /// <summary>抓不到即時排行時的備用清單(名稱與圖片仍會即時查詢,查不到的會自動略過)。</summary>
     private static readonly string[] Fallback =
@@ -101,7 +102,7 @@ public static class GameCatalog
         string query, string? pageToken, CancellationToken cancel = default)
     {
         string url = "https://apis.roblox.com/search-api/omni-search?searchQuery=" + Uri.EscapeDataString(query)
-            + "&sessionId=" + Guid.NewGuid() + "&pageType=all";
+            + "&sessionId=" + SearchSession + "&pageType=all";
         if (!string.IsNullOrEmpty(pageToken)) url += "&pageToken=" + Uri.EscapeDataString(pageToken);
 
         var raw = new List<(long Universe, long Place, string Name, long Playing, long Up, long Down)>();
@@ -288,9 +289,29 @@ public static class GameCatalog
 
     private static async Task<JsonDocument> GetAsync(string url, CancellationToken cancel = default)
     {
-        using var res = await Http.GetAsync(url, cancel);
-        res.EnsureSuccessStatusCode();
-        return JsonDocument.Parse(await res.Content.ReadAsStringAsync(cancel));
+        // 限流(429)、伺服器錯誤、逾時、斷線通常是暫時的:最多試 3 次
+        for (int attempt = 1; ; attempt++)
+        {
+            var wait = TimeSpan.FromSeconds(attempt * 1.5);
+            try
+            {
+                using var res = await Http.GetAsync(url, cancel);
+                int code = (int)res.StatusCode;
+                if (attempt < 3 && (code == 429 || code >= 500))
+                {
+                    if (res.Headers.RetryAfter?.Delta is { } after && after > wait)
+                        wait = after < TimeSpan.FromSeconds(10) ? after : TimeSpan.FromSeconds(10);
+                }
+                else
+                {
+                    res.EnsureSuccessStatusCode();
+                    return JsonDocument.Parse(await res.Content.ReadAsStringAsync(cancel));
+                }
+            }
+            catch (HttpRequestException ex) when (attempt < 3 && ex.StatusCode == null) { }
+            catch (OperationCanceledException) when (attempt < 3 && !cancel.IsCancellationRequested) { } // 逾時
+            await Task.Delay(wait, cancel);
+        }
     }
 
     private static bool IsDigits(string s) => s.Length > 0 && s.All(c => c is >= '0' and <= '9');

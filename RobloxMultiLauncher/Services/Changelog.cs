@@ -23,6 +23,17 @@ public static class Changelog
     /// <summary>由新到舊。</summary>
     public static readonly Release[] All =
     {
+        new("2.8.1", "2026-12-26", "啟動與搜尋修正", "Launch & search fixes", new[]
+        {
+            Fix("探索遊戲選帳號:不再預設全部勾選,點哪個帳號就用哪個。",
+                "Explore: accounts are no longer all pre-selected, so the one you click is the one that joins."),
+            Fix("修正選了帳號卻開成別的帳號的問題。",
+                "Fixed launches opening a different account from the one selected."),
+            Up("啟動前會先核對登入資料是否屬於所選帳號。",
+               "Before launching, the app checks that the saved login belongs to the selected account."),
+            Fix("探索遊戲搜尋遇到暫時性錯誤會自動重試,失敗時顯示原因。",
+                "Game search retries temporary errors and shows why it failed."),
+        }),
         new("2.8.0", "2026-12-21", "聖誕節大更新", "Christmas update", new[]
         {
             New("新增「聖誕節」主題:聖誕紅為主,搭配松樹綠與金色。更新後會自動套用一次,可以隨時在主題頁換回。",
