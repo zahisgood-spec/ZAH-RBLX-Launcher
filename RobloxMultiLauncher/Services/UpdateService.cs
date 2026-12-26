@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -289,28 +289,47 @@ public static class UpdateService
 
     private static async Task DownloadAsync(CheckResult r, string path, UpdateProgressWindow dlg)
     {
-        dlg.Cts.CancelAfter(TimeSpan.FromMinutes(15));
+        dlg.Cts.CancelAfter(TimeSpan.FromMinutes(30));
         var ct = dlg.Cts.Token;
+        var buf = new byte[81920];
+        long done = 0, total = r.Size;
 
-        using var req = new HttpRequestMessage(HttpMethod.Get, r.DownloadUrl);
-        using var resp = await DownloadHttp.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
-        resp.EnsureSuccessStatusCode();
-        long total = resp.Content.Headers.ContentLength ?? r.Size;
-
-        using (var src = await resp.Content.ReadAsStreamAsync(ct))
-        using (var dst = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true))
+        // 30 秒沒收到資料就重新連線,並從中斷處接著下載(最多試 6 次)
+        for (int attempt = 1; ; attempt++)
         {
-            var buf = new byte[81920];
-            long done = 0, lastUi = 0;
-            var sw = Stopwatch.StartNew();
-            int n;
-            while ((n = await src.ReadAsync(buf, 0, buf.Length, ct)) > 0)
+            using var stall = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            stall.CancelAfter(TimeSpan.FromSeconds(30));
+            try
             {
-                await dst.WriteAsync(buf, 0, n, ct);
-                done += n;
-                if (sw.ElapsedMilliseconds - lastUi > 80) { lastUi = sw.ElapsedMilliseconds; dlg.Report(done, total); }
+                using var req = new HttpRequestMessage(HttpMethod.Get, r.DownloadUrl);
+                if (done > 0) req.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(done, null);
+                using var resp = await DownloadHttp.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, stall.Token);
+                resp.EnsureSuccessStatusCode();
+                if (resp.StatusCode != System.Net.HttpStatusCode.PartialContent) done = 0; // 伺服器不支援續傳就從頭
+                if (done == 0) total = resp.Content.Headers.ContentLength ?? r.Size;
+
+                using var src = await resp.Content.ReadAsStreamAsync(stall.Token);
+                using var dst = new FileStream(path, done > 0 ? FileMode.Append : FileMode.Create,
+                                               FileAccess.Write, FileShare.None, 81920, true);
+                var sw = Stopwatch.StartNew();
+                long lastUi = 0;
+                int n;
+                while ((n = await src.ReadAsync(buf, 0, buf.Length, stall.Token)) > 0)
+                {
+                    stall.CancelAfter(TimeSpan.FromSeconds(30)); // 有收到資料就重新計時
+                    await dst.WriteAsync(buf, 0, n, ct);
+                    done += n;
+                    if (sw.ElapsedMilliseconds - lastUi > 80) { lastUi = sw.ElapsedMilliseconds; dlg.Report(done, total); }
+                }
+                dlg.Report(done, total);
+                if (total > 0 && done < total) throw new IOException("下載中途斷線");
+                break;
             }
-            dlg.Report(done, total);
+            catch (Exception ex) when (attempt < 6 && !ct.IsCancellationRequested
+                                       && ex is IOException or HttpRequestException or OperationCanceledException)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2), ct);
+            }
         }
 
         // 檢查檔案完整:大小一定要對;GitHub 有提供 SHA-256 時也一併比對
