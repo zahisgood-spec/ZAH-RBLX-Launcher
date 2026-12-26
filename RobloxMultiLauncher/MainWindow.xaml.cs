@@ -15,7 +15,7 @@ namespace RobloxMultiLauncher;
 
 public partial class MainWindow : Window
 {
-    private static readonly string[] MutexNames = { "ROBLOX_singletonMutex" };
+    private static readonly string[] MutexNames = { "ROBLOX_singletonMutex", "ROBLOX_singletonEvent" };
 
     private static readonly (string Label, string Hint, bool NeedsValue, string Placeholder)[] JoinUi =
     {
@@ -1083,6 +1083,11 @@ public partial class MainWindow : Window
                     }
                     if (pid == 0)
                     {
+                        // 核對 Cookie 實際屬於哪個帳號,避免開錯
+                        var who = await RobloxAuth.GetUserAsync(cookie);
+                        Log("info", acc.Title, $"[修正版2] Cookie 實際帳號:@{who.Name}({who.Id})");
+                        if (who.Id != acc.Data.UserId)
+                            throw new InvalidOperationException($"這筆資料的 Cookie 是 @{who.Name} 的,請刪除後重新登入此帳號");
                         string ticket = await RobloxAuth.GetTicketAsync(cookie); // 票證很快過期,每次嘗試都重新取
                         // 沿用第一次送出前的程序清單當基準,這樣遲到的客戶端不會被當成「別人開的」
                         var before = pendingBefore ?? ClientProcessService.List().Select(r => r.Pid).ToHashSet();

@@ -199,7 +199,7 @@ public class LaunchChoiceWindow : Window
         foreach (var acc in accounts)
         {
             var row = new RowState { Acc = acc, Free = !acc.Busy && !acc.IsRunning };
-            row.Checked = row.Free; // 預設全部勾選
+            row.Checked = row.Free && accounts.Count(a => !a.Busy && !a.IsRunning) == 1; // 只有一個可用帳號才預先勾選,避免「點想要的帳號」反而取消它
             var el = BuildRow(row);
             Reveal(el, 270 + Math.Min(idx, 6) * 45);
             listPanel.Children.Add(el);
@@ -336,7 +336,7 @@ public class LaunchChoiceWindow : Window
             { OnOk(this, new RoutedEventArgs()); e.Handled = true; }
         };
 
-        // 預設:有可用的軟體帳號就選「我軟體上的帳號」並全部勾選,否則選「目前帳號」
+        // 預設:有可用的軟體帳號就選「我軟體上的帳號」(由使用者自己勾),否則選「目前帳號」
         _useAccounts = _rows.Any(r => r.Free);
         foreach (var r in _rows) r.Paint(r.Checked, false);
         UpdateState(false);
@@ -551,7 +551,7 @@ public class LaunchChoiceWindow : Window
             root.MouseLeave += (_, _) => To(hover, OpacityProperty, 0, 180);
             root.MouseLeftButtonUp += (_, _) =>
             {
-                if (!_useAccounts) { SetMode(true); return; } // 點到變暗的清單 → 自動切換到「我軟體上的帳號」
+                if (!_useAccounts) { SetMode(true); if (st.Checked) return; } // 點到變暗的清單 → 切換到「我軟體上的帳號」,並勾選點到的帳號
                 st.Checked = !st.Checked;
                 AudioService.Play(st.Checked ? "toggle_on" : "toggle_off");
                 st.Paint(st.Checked, true);

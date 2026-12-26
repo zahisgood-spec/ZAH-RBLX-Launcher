@@ -392,10 +392,14 @@ public partial class GamesView : UserControl
             await Task.Delay(450, cts.Token);
             await RunSearchAsync(q, null, cts);
         }
-        catch (OperationCanceledException) { }
-        catch
+        catch (OperationCanceledException) when (cts.IsCancellationRequested) { } // 使用者改了關鍵字
+        catch (Exception ex)
         {
-            if (!cts.IsCancellationRequested) SearchStatus.Text = "搜尋失敗,請稍後再試。";
+            if (cts.IsCancellationRequested) return;
+            string why = ex is HttpRequestException { StatusCode: { } code }
+                ? ((int)code == 429 ? "Roblox 限流,請等一分鐘" : $"HTTP {(int)code}")
+                : ex is OperationCanceledException ? "連線逾時" : "網路或資料異常";
+            SearchStatus.Text = $"搜尋失敗({why})。";
         }
     }
 
@@ -433,7 +437,7 @@ public partial class GamesView : UserControl
         if (cts == null || _searchNext == null) return;
         SearchMore.IsEnabled = false;
         try { await RunSearchAsync(_searchQuery, _searchNext, cts); }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested) { }
         catch
         {
             SearchMore.IsEnabled = true;
